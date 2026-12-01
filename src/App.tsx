@@ -42,6 +42,7 @@ import FeaturesPage from './components/FeaturesPage';
 import GiveawaysPage from './components/GiveawaysPage';
 import LeadsPage from './components/LeadsPage';
 import MyStorePage from './components/marketplace/MyStorePage';
+import MyItemsPage from './components/marketplace/MyItemsPage';
 import LoginPage from './components/LoginPage';
 import SetPasswordPage from './components/SetPasswordPage';
 import { useAdminData } from './hooks/useAdminData';
@@ -286,7 +287,7 @@ export default function App() {
           )}
           {tab === 'leads' && allowedTabs.includes('leads') && <LeadsPage data={data} loading={loading} />}
           {tab === 'myOrders' && allowedTabs.includes('myOrders') && <div />}
-          {tab === 'myItems' && allowedTabs.includes('myItems') && <div />}
+          {tab === 'myItems' && allowedTabs.includes('myItems') && <MyItemsPage />}
           {tab === 'myStore' && allowedTabs.includes('myStore') && <MyStorePage />}
           {tab === 'merchants' && allowedTabs.includes('merchants') && <div />}
           {tab === 'categories' && allowedTabs.includes('categories') && <div />}
