@@ -290,6 +290,23 @@ export const en: typeof es = {
     pdfFilterLapsed: 'Pending sync members only (dormant)',
     empty: 'No participants found matching this search.',
   },
+  market: {
+    save: 'Save',
+    saved: 'Saved',
+    saveFailed: 'Could not save.',
+    noStore: "We couldn't find your store. Ask the admin to activate it.",
+    suspended: 'Your store is suspended: your items are hidden in the app. You can still handle your open orders.',
+    contact: { whatsapp: 'WhatsApp', phone: 'Phone', email: 'Email', instagram: 'Instagram', messenger: 'Messenger', other: 'Other' },
+    store: {
+      logo: 'Upload logo',
+      name: 'Store name',
+      city: 'City',
+      contactType: 'Public contact',
+      contactValue: 'Number, handle or email',
+      notifyEmail: 'Email for order alerts',
+      notifyHelp: 'We alert you here about each new order. Buyers never see it.',
+    },
+  },
   errors: {
     loadFailed: 'Failed to load dashboard data.',
   },

@@ -288,6 +288,23 @@ export const es = {
     pdfFilterLapsed: 'Solo miembros Pro pendientes de sincronizar (dormidos)',
     empty: 'No se encontraron participantes con este criterio de búsqueda.',
   },
+  market: {
+    save: 'Guardar',
+    saved: 'Guardado',
+    saveFailed: 'No se pudo guardar.',
+    noStore: 'No encontramos tu tienda. Pide al administrador que la active.',
+    suspended: 'Tu tienda está suspendida: tus artículos no se ven en la app. Puedes seguir atendiendo tus pedidos abiertos.',
+    contact: { whatsapp: 'WhatsApp', phone: 'Teléfono', email: 'Correo', instagram: 'Instagram', messenger: 'Messenger', other: 'Otro' },
+    store: {
+      logo: 'Subir logo',
+      name: 'Nombre de la tienda',
+      city: 'Ciudad',
+      contactType: 'Contacto público',
+      contactValue: 'Número, usuario o correo',
+      notifyEmail: 'Correo para avisos de pedidos',
+      notifyHelp: 'Aquí te avisamos de cada pedido nuevo. No se muestra a los compradores.',
+    },
+  },
   errors: {
     loadFailed: 'No se pudieron cargar los datos del panel.',
   },
