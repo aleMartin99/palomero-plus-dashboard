@@ -25,6 +25,9 @@ export default function ItemFormDrawer({ open, merchantId, item, categories, onC
   const [photos, setPhotos] = useState<string[]>([]);
   const [video, setVideo] = useState<ItemVideo>({ url: null, thumbUrl: null, key: null });
   const [saving, setSaving] = useState(false);
+  const [uploads, setUploads] = useState(0);
+  const busy = saving || uploads > 0;
+  const trackBusy = (b: boolean) => setUploads((n) => Math.max(0, n + (b ? 1 : -1)));
   const [errors, setErrors] = useState<string[]>([]);
   const uploadedPhotos = useRef<string[]>([]);
   const uploadedVideoKeys = useRef<string[]>([]);
@@ -34,6 +37,7 @@ export default function ItemFormDrawer({ open, merchantId, item, categories, onC
     uploadedPhotos.current = [];
     uploadedVideoKeys.current = [];
     setErrors([]);
+    setUploads(0);
     setPhotos(item?.photos ?? []);
     setVideo({ url: item?.video_url ?? null, thumbUrl: item?.video_thumb_url ?? null, key: item?.video_key ?? null });
     form.setFieldsValue({
@@ -56,12 +60,19 @@ export default function ItemFormDrawer({ open, merchantId, item, categories, onC
   }
 
   async function cancel() {
+    if (busy) return;
     await discardSessionUploads(item?.photos ?? [], item?.video_key ?? null);
     onClose();
   }
 
   async function save() {
-    const v = await form.validateFields();
+    if (busy) return;
+    let v;
+    try {
+      v = await form.validateFields();
+    } catch {
+      return; // field errors are shown by the form
+    }
     const draft: ItemDraft = {
       title: v.title ?? '', categoryId: v.category_id ?? null, description: v.description ?? '',
       priceUsd: v.price_usd ?? null, photos, status: v.status as ItemStatus, isAvailable: v.is_available,
@@ -99,9 +110,12 @@ export default function ItemFormDrawer({ open, merchantId, item, categories, onC
       open={open}
       size={640}
       forceRender
+      maskClosable={!busy}
+      keyboard={!busy}
+      closable={!busy}
       title={item ? t('market.items.edit') : t('market.items.new')}
       onClose={cancel}
-      extra={<Space><Button onClick={cancel}>{t('market.cancel')}</Button><Button type="primary" loading={saving} onClick={save}>{t('market.save')}</Button></Space>}
+      extra={<Space><Button disabled={busy} onClick={cancel}>{t('market.cancel')}</Button><Button type="primary" loading={saving} onClick={save}>{t('market.save')}</Button></Space>}
     >
       {errors.length > 0 && (
         <Alert type="error" showIcon style={{ marginBottom: 16 }}
@@ -122,10 +136,10 @@ export default function ItemFormDrawer({ open, merchantId, item, categories, onC
         </Form.Item>
         <Form.Item label={t('market.items.photos')} extra={t('market.items.photosHelp')}>
           <PhotoManager photos={photos} onChange={setPhotos} merchantId={merchantId} itemId={itemId}
-            onUploaded={(u) => uploadedPhotos.current.push(u)} />
+            onUploaded={(u) => uploadedPhotos.current.push(u)} onBusyChange={trackBusy} />
         </Form.Item>
         <Form.Item label={t('market.items.video')} extra={t('market.items.videoHelp')}>
-          <ItemVideoField value={video} onChange={setVideo} itemId={itemId} onUploaded={(k) => uploadedVideoKeys.current.push(k)} />
+          <ItemVideoField value={video} onChange={setVideo} itemId={itemId} onUploaded={(k) => uploadedVideoKeys.current.push(k)} onBusyChange={trackBusy} />
         </Form.Item>
         <Form.Item name="is_available" label={t('market.items.available')} valuePropName="checked">
           <Switch />

@@ -3,7 +3,15 @@ export function captureVideoThumbnail(file: File): Promise<Blob | null> {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(file);
     const video = document.createElement('video');
-    const done = (b: Blob | null) => { URL.revokeObjectURL(url); resolve(b); };
+    let finished = false;
+    const timer = setTimeout(() => done(null), 5000);
+    const done = (b: Blob | null) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      URL.revokeObjectURL(url);
+      resolve(b);
+    };
     video.preload = 'metadata';
     video.muted = true;
     video.playsInline = true;

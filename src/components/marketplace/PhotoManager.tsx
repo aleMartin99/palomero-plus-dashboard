@@ -7,14 +7,15 @@ import { uploadImage } from '../../lib/merchantApi';
 
 interface Props {
   photos: string[];
-  onChange: (next: string[]) => void;
+  onChange: (next: string[] | ((prev: string[]) => string[])) => void;
+  onBusyChange?: (busy: boolean) => void;
   merchantId: string;
   itemId: string;
   /** Called with each URL uploaded in this session, so the drawer can clean up on cancel. */
   onUploaded: (url: string) => void;
 }
 
-export default function PhotoManager({ photos, onChange, merchantId, itemId, onUploaded }: Props) {
+export default function PhotoManager({ photos, onChange, merchantId, itemId, onUploaded, onBusyChange }: Props) {
   const { t } = useTranslation();
   const { message } = App.useApp();
   const [busy, setBusy] = useState(false);
@@ -22,14 +23,16 @@ export default function PhotoManager({ photos, onChange, merchantId, itemId, onU
   async function add(file: File) {
     if (photos.length >= MAX_ITEM_PHOTOS) return false;
     setBusy(true);
+    onBusyChange?.(true);
     try {
       const url = await uploadImage(itemPhotoPath(merchantId, itemId, file.name, Date.now()), file);
       onUploaded(url);
-      onChange([...photos, url]);
+      onChange((prev) => [...prev, url]);
     } catch (e) {
       message.error(e instanceof Error ? e.message : t('market.saveFailed'));
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
     }
     return false;
   }

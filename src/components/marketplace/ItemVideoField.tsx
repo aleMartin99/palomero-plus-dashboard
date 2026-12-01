@@ -12,11 +12,12 @@ interface Props {
   value: ItemVideo;
   onChange: (v: ItemVideo) => void;
   itemId: string;
+  onBusyChange?: (busy: boolean) => void;
   /** Called with each key uploaded in this session, so the drawer can clean up on cancel. */
   onUploaded: (key: string) => void;
 }
 
-export default function ItemVideoField({ value, onChange, itemId, onUploaded }: Props) {
+export default function ItemVideoField({ value, onChange, itemId, onUploaded, onBusyChange }: Props) {
   const { t } = useTranslation();
   const { message } = App.useApp();
   const [stage, setStage] = useState<'idle' | 'uploading'>('idle');
@@ -26,17 +27,19 @@ export default function ItemVideoField({ value, onChange, itemId, onUploaded }: 
     if (!ext) { message.error(t('market.items.videoType')); return false; }
     if (file.size > MAX_ITEM_VIDEO_BYTES) { message.error(t('market.items.videoTooBig')); return false; }
     setStage('uploading');
+    onBusyChange?.(true);
     try {
       const thumb = await captureVideoThumbnail(file);
       const ticket = await requestItemVideoUpload(itemId, file, ext, Boolean(thumb));
       await putSigned(ticket.videoUploadUrl, file, ext === 'mov' ? 'video/quicktime' : 'video/mp4');
+      onUploaded(ticket.videoKey); // tracked before the thumbnail so a later failure still gets cleaned up
       if (thumb && ticket.thumbnailUploadUrl) await putSigned(ticket.thumbnailUploadUrl, thumb, 'image/jpeg');
-      onUploaded(ticket.videoKey);
       onChange({ url: ticket.videoPublicUrl, thumbUrl: ticket.thumbnailPublicUrl, key: ticket.videoKey });
     } catch (e) {
       message.error(e instanceof Error ? e.message : t('market.saveFailed'));
     } finally {
       setStage('idle');
+      onBusyChange?.(false);
     }
     return false;
   }
