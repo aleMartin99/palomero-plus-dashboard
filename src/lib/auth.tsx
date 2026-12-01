@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { supabase } from './supabaseClient';
+import { supabase, openedFromRecoveryLink } from './supabaseClient';
 import { whoAmI, NotAuthorizedError } from './api';
 import { permissionsFor, type Permissions, type Role } from './roles';
 
@@ -29,7 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<Role | null>(null);
   const [merchantStatus, setMerchantStatus] = useState<'active' | 'suspended' | null>(null);
-  const [recovering, setRecovering] = useState(false);
+  const [recovering, setRecovering] = useState(openedFromRecoveryLink);
   const [unauthorized, setUnauthorized] = useState(false);
   const [loading, setLoading] = useState(true);
 

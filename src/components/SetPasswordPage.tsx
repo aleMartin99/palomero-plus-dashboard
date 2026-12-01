@@ -8,7 +8,7 @@ const { Title, Paragraph } = Typography;
 
 export default function SetPasswordPage() {
   const { t } = useTranslation();
-  const { updatePassword, email } = useAuth();
+  const { updatePassword, email, signOut } = useAuth();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,6 +45,7 @@ export default function SetPasswordPage() {
             <Input.Password prefix={<LockOutlined />} autoComplete="new-password" />
           </Form.Item>
           <Button type="primary" htmlType="submit" block loading={saving}>{t('login.savePassword')}</Button>
+          <Button block style={{ marginTop: 8 }} onClick={() => signOut()}>{t('app.signOut')}</Button>
         </Form>
       </Card>
     </Layout>

@@ -1,4 +1,14 @@
 import { createClient } from '@supabase/supabase-js';
+import { isRecoveryHash } from './recovery';
+
+export { isRecoveryHash };
+
+/**
+ * Captured before the client is created: its init can strip the URL hash and emit
+ * PASSWORD_RECOVERY before AuthProvider attaches its listener.
+ */
+export const openedFromRecoveryLink =
+  typeof window !== 'undefined' && isRecoveryHash(window.location.hash);
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
