@@ -90,3 +90,4 @@ export interface FeatureUsageUserRow {
   opens_30d: number;
   last_day: string | null; // 'YYYY-MM-DD' (UTC)
 }
+export * from './marketplace';

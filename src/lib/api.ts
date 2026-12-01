@@ -1,4 +1,4 @@
-import type { AdminDataBundle, FeatureUsageRow, FeatureUsageUserRow } from '../types';
+import type { AdminDataBundle, CategoryRow, FeatureUsageRow, FeatureUsageUserRow, MerchantRow, OrderWithLines } from '../types';
 import type { Role } from './roles';
 import { getAccessToken, isSupabaseConfigured } from './supabaseClient';
 
@@ -51,6 +51,7 @@ async function callFunction<T>(action: string, payload?: unknown): Promise<T> {
 export interface WhoAmI {
   email: string;
   role: Role;
+  merchantStatus: 'active' | 'suspended' | null;
 }
 
 /** Confirms the signed-in user is on the allowlist and returns their role. */
@@ -102,3 +103,23 @@ export async function fetchFeatureUsageByUser(): Promise<FeatureUsageUserRow[]> 
     last_day: r.last_day ?? null,
   }));
 }
+
+export interface FoundUser {
+  user: { id: string; email: string; displayName: string | null; loftName: string | null } | null;
+  merchant: MerchantRow | null;
+}
+
+export const findUserByEmail = (email: string) => callFunction<FoundUser>('findUserByEmail', { email });
+export const listMerchants = () =>
+  callFunction<{ merchants: (MerchantRow & { email: string | null })[] }>('listMerchants').then((r) => r.merchants);
+export const grantMerchant = (userId: string) =>
+  callFunction<{ merchant: MerchantRow }>('grantMerchant', { userId }).then((r) => r.merchant);
+export const setMerchantStatus = (userId: string, status: 'active' | 'suspended') =>
+  callFunction<void>('setMerchantStatus', { userId, status });
+export const adminListCategories = () =>
+  callFunction<{ categories: CategoryRow[] }>('listCategories').then((r) => r.categories);
+export const upsertCategory = (input: Omit<CategoryRow, 'id'> & { id?: string }) =>
+  callFunction<{ category: CategoryRow }>('upsertCategory', input).then((r) => r.category);
+export const deleteCategory = (id: string) => callFunction<void>('deleteCategory', { id });
+export const listAllOrders = () =>
+  callFunction<{ orders: OrderWithLines[] }>('listAllOrders').then((r) => r.orders);

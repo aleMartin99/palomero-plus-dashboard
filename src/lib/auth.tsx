@@ -8,6 +8,7 @@ import { permissionsFor, type Permissions, type Role } from './roles';
 interface AuthState {
   session: Session | null;
   email: string | null;
+  userId: string | null;
   role: Role | null;
   permissions: Permissions;
   /** Signed in with Supabase but the email isn't on the dashboard allowlist. */
@@ -15,6 +16,11 @@ interface AuthState {
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
+  merchantStatus: 'active' | 'suspended' | null;
+  /** The user arrived from a password-reset email and must choose a new password. */
+  recovering: boolean;
+  requestPasswordReset: (email: string) => Promise<void>;
+  updatePassword: (password: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -22,6 +28,8 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<Role | null>(null);
+  const [merchantStatus, setMerchantStatus] = useState<'active' | 'suspended' | null>(null);
+  const [recovering, setRecovering] = useState(false);
   const [unauthorized, setUnauthorized] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -30,15 +38,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const resolveRole = useCallback(async (current: Session | null) => {
     if (!current) {
       setRole(null);
+      setMerchantStatus(null);
       setUnauthorized(false);
       return;
     }
     try {
       const me = await whoAmI();
       setRole(me.role);
+      setMerchantStatus(me.merchantStatus ?? null);
       setUnauthorized(false);
     } catch (e) {
       setRole(null);
+      setMerchantStatus(null);
       setUnauthorized(e instanceof NotAuthorizedError);
       if (!(e instanceof NotAuthorizedError)) {
         console.error('Could not resolve dashboard role.', e);
@@ -58,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
       setSession(next);
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true);
       // TOKEN_REFRESHED fires on a timer and doesn't change identity — re-querying the role
       // on every refresh would be a pointless request every hour.
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
@@ -77,9 +89,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw new Error(error.message);
   }, []);
 
+  const requestPasswordReset = useCallback(async (email: string) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    if (error) throw new Error(error.message);
+  }, []);
+
+  const updatePassword = useCallback(async (password: string) => {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw new Error(error.message);
+    setRecovering(false);
+  }, []);
+
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
     setRole(null);
+    setMerchantStatus(null);
+    setRecovering(false);
     setUnauthorized(false);
   }, []);
 
@@ -87,14 +112,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       session,
       email: session?.user?.email ?? null,
+      userId: session?.user?.id ?? null,
       role,
       permissions: permissionsFor(role),
       unauthorized,
       loading,
       signIn,
       signOut,
+      merchantStatus,
+      recovering,
+      requestPasswordReset,
+      updatePassword,
     }),
-    [session, role, unauthorized, loading, signIn, signOut],
+    [session, role, unauthorized, loading, signIn, signOut, merchantStatus, recovering, requestPasswordReset, updatePassword],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

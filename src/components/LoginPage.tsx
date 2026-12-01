@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Card, Form, Input, Button, Typography, Alert, Layout, Dropdown } from 'antd';
+import { Card, Form, Input, Button, Typography, Alert, Layout, Dropdown, Modal } from 'antd';
 import { LockOutlined, MailOutlined, GlobalOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../lib/auth';
@@ -14,9 +14,27 @@ interface Props {
 
 export default function LoginPage({ languageMenu }: Props) {
   const { t, i18n } = useTranslation();
-  const { signIn, unauthorized, signOut, email } = useAuth();
+  const { signIn, unauthorized, signOut, email, requestPasswordReset } = useAuth();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetSent, setResetSent] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
+
+  // Always shows the same success text so it doesn't reveal which emails have accounts.
+  async function sendReset() {
+    if (!resetEmail.includes('@')) return;
+    setResetBusy(true);
+    try {
+      await requestPasswordReset(resetEmail.trim());
+    } catch (e) {
+      console.warn('Password reset request failed', e);
+    } finally {
+      setResetBusy(false);
+      setResetSent(true);
+    }
+  }
 
   async function handleSubmit(values: { email: string; password: string }) {
     setSubmitting(true);
@@ -90,12 +108,34 @@ export default function LoginPage({ languageMenu }: Props) {
           <Button type="primary" htmlType="submit" block loading={submitting}>
             {t('login.submit')}
           </Button>
+          <Button type="link" block onClick={() => { setResetOpen(true); setResetSent(false); }}>
+            {t('login.resetLink')}
+          </Button>
         </Form>
 
         <Paragraph type="secondary" style={{ fontSize: 12, marginTop: 16, marginBottom: 0 }}>
           {t('login.restricted')}
         </Paragraph>
       </Card>
+      <Modal
+        open={resetOpen}
+        title={t('login.resetTitle')}
+        onCancel={() => setResetOpen(false)}
+        okText={resetSent ? t('login.close') : t('login.resetSend')}
+        confirmLoading={resetBusy}
+        onOk={() => (resetSent ? setResetOpen(false) : sendReset())}
+        cancelButtonProps={{ style: resetSent ? { display: 'none' } : undefined }}
+      >
+        {resetSent ? (
+          <Alert type="success" showIcon message={t('login.resetSent', { email: resetEmail })} />
+        ) : (
+          <>
+            <Paragraph type="secondary">{t('login.resetHelp')}</Paragraph>
+            <Input prefix={<MailOutlined />} type="email" value={resetEmail}
+              onChange={(e) => setResetEmail(e.target.value)} placeholder={t('login.email')} />
+          </>
+        )}
+      </Modal>
     </Layout>
   );
 }
