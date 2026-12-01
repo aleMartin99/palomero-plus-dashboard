@@ -386,6 +386,18 @@ export const en: typeof es = {
       confirmSuspend: 'Suspend this store? Its items will be hidden in the app.',
       confirmReactivate: 'Reactivate this store?',
     },
+    categories: {
+      new: 'New category',
+      order: 'Order',
+      nameEs: 'Name (Spanish)',
+      nameEn: 'Name (English)',
+      active: 'Active',
+      slugHelp: 'Lowercase letters, numbers and dashes. It cannot change later.',
+      slugTaken: 'A category with that slug already exists.',
+      delete: 'Delete',
+      confirmDelete: 'Delete this category?',
+      inUse: 'This category has items. Deactivate it instead of deleting it.',
+    },
   },
   errors: {
     loadFailed: 'Failed to load dashboard data.',

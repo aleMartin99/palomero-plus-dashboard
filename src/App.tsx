@@ -45,6 +45,8 @@ import MyStorePage from './components/marketplace/MyStorePage';
 import MyItemsPage from './components/marketplace/MyItemsPage';
 import MyOrdersPage from './components/marketplace/MyOrdersPage';
 import MerchantsPage from './components/marketplace/MerchantsPage';
+import CategoriesPage from './components/marketplace/CategoriesPage';
+import AllOrdersPage from './components/marketplace/AllOrdersPage';
 import LoginPage from './components/LoginPage';
 import SetPasswordPage from './components/SetPasswordPage';
 import { useAdminData } from './hooks/useAdminData';
@@ -292,8 +294,8 @@ export default function App() {
           {tab === 'myItems' && allowedTabs.includes('myItems') && <MyItemsPage />}
           {tab === 'myStore' && allowedTabs.includes('myStore') && <MyStorePage />}
           {tab === 'merchants' && allowedTabs.includes('merchants') && <MerchantsPage />}
-          {tab === 'categories' && allowedTabs.includes('categories') && <div />}
-          {tab === 'allOrders' && allowedTabs.includes('allOrders') && <div />}
+          {tab === 'categories' && allowedTabs.includes('categories') && <CategoriesPage />}
+          {tab === 'allOrders' && allowedTabs.includes('allOrders') && <AllOrdersPage />}
         </Content>
       </Layout>
     </Layout>

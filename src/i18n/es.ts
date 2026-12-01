@@ -384,6 +384,18 @@ export const es = {
       confirmSuspend: '¿Suspender esta tienda? Sus artículos dejarán de verse en la app.',
       confirmReactivate: '¿Reactivar esta tienda?',
     },
+    categories: {
+      new: 'Nueva categoría',
+      order: 'Orden',
+      nameEs: 'Nombre (español)',
+      nameEn: 'Nombre (inglés)',
+      active: 'Activa',
+      slugHelp: 'Minúsculas, números y guiones. No se puede cambiar después.',
+      slugTaken: 'Ya existe una categoría con ese slug.',
+      delete: 'Eliminar',
+      confirmDelete: '¿Eliminar esta categoría?',
+      inUse: 'La categoría tiene artículos. Desactívala en lugar de eliminarla.',
+    },
   },
   errors: {
     loadFailed: 'No se pudieron cargar los datos del panel.',
