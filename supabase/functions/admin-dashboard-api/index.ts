@@ -9,6 +9,7 @@
 // email against the ADMIN_ROLES environment secret allowlist.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
+import { canRunAction, parseAdminRoles, parseCategoryInput, resolveRole } from './rules.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -46,6 +47,20 @@ async function fetchAllRows(
   return rows;
 }
 
+// deno-lint-ignore no-explicit-any
+async function findAuthUserByEmail(supabaseAdmin: any, email: string) {
+  const target = email.trim().toLowerCase();
+  for (let page = 1; ; page++) {
+    const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw error;
+    const users = data?.users ?? [];
+    // deno-lint-ignore no-explicit-any
+    const hit = users.find((u: any) => (u.email ?? '').toLowerCase() === target);
+    if (hit) return hit;
+    if (users.length < 1000) return null;
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -73,33 +88,23 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'Unauthorized: Invalid or expired session token.' }, 401);
   }
 
-  // 2. Check ADMIN_ROLES Allowlist
-  const rolesJson = Deno.env.get('ADMIN_ROLES') || '{}';
-  let adminRoles: Record<string, 'owner' | 'viewer'> = {};
-  try {
-    const parsed = JSON.parse(rolesJson);
-    for (const [k, v] of Object.entries(parsed)) {
-      if (typeof k === 'string' && typeof v === 'string') {
-        adminRoles[k.toLowerCase()] = (v.toLowerCase() === 'owner' ? 'owner' : 'viewer');
-      }
-    }
-  } catch (e) {
-    console.error('[admin-dashboard-api] Failed to parse ADMIN_ROLES secret:', e);
+  // 2. Resolve the role: ADMIN_ROLES allowlist first, then an active/suspended merchant row.
+  const adminRoles = parseAdminRoles(Deno.env.get('ADMIN_ROLES') || '{}');
+  const { data: merchantRow } = await supabaseAdmin
+    .from('merchants').select('status').eq('user_id', user.id).maybeSingle();
+  const access = resolveRole(user.email, adminRoles, merchantRow ?? null);
+  if (!access) {
+    return json({ error: 'Tu cuenta no tiene acceso al panel.' }, 403);
   }
-
-  const userEmail = user.email.toLowerCase();
-  const role = adminRoles[userEmail];
-
-  if (!role) {
-    return json({ error: `Forbidden: Email ${user.email} is not authorized on the dashboard allowlist.` }, 403);
-  }
+  const { role, merchantStatus } = access;
 
   try {
     const { action, payload } = await req.json();
+    if (!canRunAction(role, action)) return json({ error: 'Forbidden for your role.' }, 403);
 
     switch (action) {
       case 'whoami': {
-        return json({ email: user.email, role });
+        return json({ email: user.email, role, merchantStatus });
       }
 
       case 'featureUsage': {
@@ -231,6 +236,102 @@ Deno.serve(async (req: Request) => {
         const { error } = await supabaseAdmin.from('contact_requests').update({ status }).eq('id', contactId);
         if (error) throw error;
         return json({ success: true });
+      }
+
+      case 'findUserByEmail': {
+        const email = typeof payload?.email === 'string' ? payload.email : '';
+        if (!email.includes('@')) return json({ error: 'Invalid email.' }, 400);
+        const au = await findAuthUserByEmail(supabaseAdmin, email);
+        if (!au) return json({ user: null, merchant: null });
+        const { data: profile } = await supabaseAdmin.from('users').select('display_name, loft_name').eq('id', au.id).maybeSingle();
+        const { data: merchant } = await supabaseAdmin.from('merchants').select('*').eq('user_id', au.id).maybeSingle();
+        return json({
+          user: { id: au.id, email: au.email, displayName: profile?.display_name ?? null, loftName: profile?.loft_name ?? null },
+          merchant: merchant ?? null,
+        });
+      }
+
+      case 'listMerchants': {
+        const { data, error } = await supabaseAdmin.from('merchants').select('*').order('approved_at', { ascending: false });
+        if (error) throw error;
+        const merchants = await Promise.all((data ?? []).map(async (m: Record<string, unknown>) => {
+          const { data: u } = await supabaseAdmin.auth.admin.getUserById(m.user_id as string);
+          return { ...m, email: u?.user?.email ?? null };
+        }));
+        return json({ merchants });
+      }
+
+      case 'grantMerchant': {
+        const userId = payload?.userId;
+        if (typeof userId !== 'string' || !userId) return json({ error: 'Missing userId.' }, 400);
+        const { data: existing } = await supabaseAdmin.from('merchants').select('*').eq('user_id', userId).maybeSingle();
+        if (existing) {
+          const { data, error } = await supabaseAdmin.from('merchants')
+            .update({ status: 'active', approved_at: new Date().toISOString() }).eq('user_id', userId).select('*').single();
+          if (error) throw error;
+          return json({ merchant: data });
+        }
+        const { data: profile } = await supabaseAdmin.from('users').select('display_name, loft_name, city').eq('id', userId).maybeSingle();
+        if (!profile) return json({ error: 'User not found.' }, 404);
+        const { data: au } = await supabaseAdmin.auth.admin.getUserById(userId);
+        const storeName = (profile.loft_name || profile.display_name || 'Mi tienda').toString().slice(0, 60);
+        const { data, error } = await supabaseAdmin.from('merchants').insert({
+          user_id: userId, store_name: storeName, city: profile.city ?? null, notify_email: au?.user?.email ?? null,
+        }).select('*').single();
+        if (error) throw error;
+        return json({ merchant: data });
+      }
+
+      case 'setMerchantStatus': {
+        const { userId, status } = payload ?? {};
+        if (typeof userId !== 'string' || !['active', 'suspended'].includes(status)) return json({ error: 'Invalid input.' }, 400);
+        const { error } = await supabaseAdmin.from('merchants').update({ status }).eq('user_id', userId);
+        if (error) throw error;
+        return json({ success: true });
+      }
+
+      case 'listCategories': {
+        const { data, error } = await supabaseAdmin.from('item_categories').select('*').order('sort_order', { ascending: true });
+        if (error) throw error;
+        return json({ categories: data ?? [] });
+      }
+
+      case 'upsertCategory': {
+        const parsed = parseCategoryInput(payload);
+        if (!parsed.ok) return json({ error: parsed.error }, 400);
+        const { id, ...fields } = parsed.value;
+        const q = id
+          ? supabaseAdmin.from('item_categories').update(fields).eq('id', id)
+          : supabaseAdmin.from('item_categories').insert(fields);
+        const { data, error } = await q.select('*').single();
+        if (error) {
+          if (error.code === '23505') return json({ error: 'slug_taken' }, 409);
+          throw error;
+        }
+        return json({ category: data });
+      }
+
+      case 'deleteCategory': {
+        const id = payload?.id;
+        if (typeof id !== 'string' || !id) return json({ error: 'Missing id.' }, 400);
+        const { error } = await supabaseAdmin.from('item_categories').delete().eq('id', id);
+        if (error) {
+          if (error.code === '23503') return json({ error: 'category_in_use' }, 409);
+          throw error;
+        }
+        return json({ success: true });
+      }
+
+      case 'listAllOrders': {
+        const { data, error } = await supabaseAdmin
+          .from('marketplace_orders')
+          .select('*, marketplace_order_items(*), merchants(store_name)')
+          .order('created_at', { ascending: false })
+          .limit(500);
+        if (error) throw error;
+        // deno-lint-ignore no-explicit-any
+        const orders = (data ?? []).map(({ merchants, ...o }: any) => ({ ...o, store_name: merchants?.store_name ?? '' }));
+        return json({ orders });
       }
 
       default:
