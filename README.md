@@ -65,6 +65,24 @@ hand. The old `ADMIN_DASHBOARD_KEY` secret is no longer used and can be deleted:
 - Ban / reactivate / contact-status changes are logged with the acting admin's email — check
   them with `supabase functions logs admin-dashboard-api`.
 
+## Marketplace (merchants)
+
+Merchants (`merchant` role) sign in with their Palomero Plus account. They see only Mi tienda,
+Artículos and Pedidos, and read/write their own rows directly with their JWT, so the app-repo
+RLS (migration 032) is the security boundary — never the service-role function. Owners get
+Comerciantes, Categorías and Pedidos (todos) through `admin-dashboard-api`.
+
+Requires app-repo migration 032 and the `marketplace-orders` / `get-r2-upload-url` deploys first.
+
+1. Deploy the function: `supabase functions deploy admin-dashboard-api --project-ref <ref>`
+   (staging `sagkyvhvravktzkcjuck`, then production `uhetvehxmnexfkxpenfi`).
+2. Supabase → Authentication → URL Configuration → add the dashboard URL (the Vercel production
+   URL) to **Redirect URLs**, so "Crear o restablecer contraseña" links land back here.
+3. Cloudflare R2 → bucket → Settings → CORS: allow `PUT` from the dashboard origin(s) with the
+   `content-type` header, so merchants can upload item videos from the browser.
+4. Grant the merchant role from **Comerciantes**. The merchant signs in with their Palomero Plus
+   email; Google/Apple accounts use "Crear o restablecer contraseña" first.
+
 ## Language & theme
 
 - **Spanish is the default**; English is available from the globe menu in the header (and on
