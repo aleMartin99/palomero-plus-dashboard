@@ -86,6 +86,9 @@ Requires app-repo migration 032 and the `marketplace-orders` / `get-r2-upload-ur
 4. Grant the merchant role from **Comerciantes**. The merchant signs in with their Palomero Plus
    email; Google/Apple accounts use "Crear o restablecer contraseña" first.
 
+`ADMIN_ROLES` wins over the `merchants` table: an email on the allowlist always gets its
+owner/viewer role and never sees the merchant screens, so don't add a merchant's email there.
+
 ## Language & theme
 
 - **Spanish is the default**; English is available from the globe menu in the header (and on
