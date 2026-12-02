@@ -21,6 +21,8 @@ interface AuthState {
   recovering: boolean;
   requestPasswordReset: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
+  /** Verifies the 6-digit code from the recovery email and opens the set-password screen. */
+  verifyRecoveryCode: (email: string, code: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -94,6 +96,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw new Error(error.message);
   }, []);
 
+  const verifyRecoveryCode = useCallback(async (email: string, code: string) => {
+    const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'recovery' });
+    if (error) throw new Error(error.message);
+    setRecovering(true);
+  }, []);
+
   const updatePassword = useCallback(async (password: string) => {
     const { error } = await supabase.auth.updateUser({ password });
     if (error) throw new Error(error.message);
@@ -123,8 +131,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       recovering,
       requestPasswordReset,
       updatePassword,
+      verifyRecoveryCode,
     }),
-    [session, role, unauthorized, loading, signIn, signOut, merchantStatus, recovering, requestPasswordReset, updatePassword],
+    [session, role, unauthorized, loading, signIn, signOut, merchantStatus, recovering, requestPasswordReset, updatePassword, verifyRecoveryCode],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

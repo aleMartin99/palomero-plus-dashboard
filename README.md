@@ -77,7 +77,10 @@ Requires app-repo migration 032 and the `marketplace-orders` / `get-r2-upload-ur
 1. Deploy the function: `supabase functions deploy admin-dashboard-api --project-ref <ref>`
    (staging `sagkyvhvravktzkcjuck`, then production `uhetvehxmnexfkxpenfi`).
 2. Supabase → Authentication → URL Configuration → add the dashboard URL (the Vercel production
-   URL) to **Redirect URLs**, so "Crear o restablecer contraseña" links land back here.
+   URL) to **Redirect URLs**, so "Crear o restablecer contraseña" links land back here. The reset
+   email may contain a 6-digit code instead (same template as the app); the merchant types it in
+   the panel's reset dialog. If the template also has a link, the Redirect URL must include the
+   dashboard URL.
 3. Cloudflare R2 → bucket → Settings → CORS: allow `PUT` from the dashboard origin(s) with the
    `content-type` header, so merchants can upload item videos from the browser.
 4. Grant the merchant role from **Comerciantes**. The merchant signs in with their Palomero Plus
