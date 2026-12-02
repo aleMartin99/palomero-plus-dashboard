@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Card, Form, Input, Button, Typography, Alert, Layout, Dropdown } from 'antd';
+import { Card, Form, Input, Button, Typography, Alert, Layout, Dropdown, Modal } from 'antd';
 import { LockOutlined, MailOutlined, GlobalOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../lib/auth';
+import { normalizeRecoveryCode } from '../lib/recovery';
 import { appColors } from '../theme/tokens';
 
 const { Title, Text, Paragraph } = Typography;
@@ -14,9 +15,43 @@ interface Props {
 
 export default function LoginPage({ languageMenu }: Props) {
   const { t, i18n } = useTranslation();
-  const { signIn, unauthorized, signOut, email } = useAuth();
+  const { signIn, unauthorized, signOut, email, requestPasswordReset, verifyRecoveryCode } = useAuth();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetSent, setResetSent] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetCode, setResetCode] = useState('');
+  const [codeError, setCodeError] = useState(false);
+
+  async function verifyCode() {
+    if (resetCode.length !== 6) return;
+    setResetBusy(true);
+    setCodeError(false);
+    try {
+      await verifyRecoveryCode(resetEmail.trim(), resetCode);
+      setResetOpen(false);
+    } catch {
+      setCodeError(true);
+    } finally {
+      setResetBusy(false);
+    }
+  }
+
+  // Always shows the same success text so it doesn't reveal which emails have accounts.
+  async function sendReset() {
+    if (!resetEmail.includes('@')) return;
+    setResetBusy(true);
+    try {
+      await requestPasswordReset(resetEmail.trim());
+    } catch (e) {
+      console.warn('Password reset request failed', e);
+    } finally {
+      setResetBusy(false);
+      setResetSent(true);
+    }
+  }
 
   async function handleSubmit(values: { email: string; password: string }) {
     setSubmitting(true);
@@ -90,12 +125,43 @@ export default function LoginPage({ languageMenu }: Props) {
           <Button type="primary" htmlType="submit" block loading={submitting}>
             {t('login.submit')}
           </Button>
+          <Button type="link" block onClick={() => { setResetOpen(true); setResetSent(false); setResetCode(''); setCodeError(false); }}>
+            {t('login.resetLink')}
+          </Button>
         </Form>
 
         <Paragraph type="secondary" style={{ fontSize: 12, marginTop: 16, marginBottom: 0 }}>
           {t('login.restricted')}
         </Paragraph>
       </Card>
+      <Modal
+        open={resetOpen}
+        title={t('login.resetTitle')}
+        onCancel={() => setResetOpen(false)}
+        okText={resetSent ? t('login.close') : t('login.resetSend')}
+        confirmLoading={resetBusy}
+        onOk={() => (resetSent ? setResetOpen(false) : sendReset())}
+        cancelButtonProps={{ style: resetSent ? { display: 'none' } : undefined }}
+      >
+        {resetSent ? (
+          <>
+            <Alert type="success" showIcon message={t('login.resetSent', { email: resetEmail })} />
+            <Paragraph type="secondary" style={{ marginTop: 16 }}>{t('login.codeHelp')}</Paragraph>
+            <Input value={resetCode} inputMode="numeric" maxLength={6} autoComplete="one-time-code"
+              onChange={(e) => { setResetCode(normalizeRecoveryCode(e.target.value)); setCodeError(false); }}
+              onPressEnter={verifyCode} placeholder={t('login.codePlaceholder')} />
+            {codeError && <Alert type="error" showIcon message={t('login.codeInvalid')} style={{ marginTop: 8 }} />}
+            <Button type="primary" block style={{ marginTop: 12 }} loading={resetBusy}
+              disabled={resetCode.length !== 6} onClick={verifyCode}>{t('login.codeVerify')}</Button>
+          </>
+        ) : (
+          <>
+            <Paragraph type="secondary">{t('login.resetHelp')}</Paragraph>
+            <Input prefix={<MailOutlined />} type="email" value={resetEmail}
+              onChange={(e) => setResetEmail(e.target.value)} placeholder={t('login.email')} />
+          </>
+        )}
+      </Modal>
     </Layout>
   );
 }

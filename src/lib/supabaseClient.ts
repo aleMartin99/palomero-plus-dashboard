@@ -1,4 +1,14 @@
 import { createClient } from '@supabase/supabase-js';
+import { isRecoveryHash } from './recovery';
+
+export { isRecoveryHash };
+
+/**
+ * Captured before the client is created: its init can strip the URL hash and emit
+ * PASSWORD_RECOVERY before AuthProvider attaches its listener.
+ */
+export const openedFromRecoveryLink =
+  typeof window !== 'undefined' && isRecoveryHash(window.location.hash);
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -11,9 +21,10 @@ export const isSupabaseConfigured = Boolean(
 );
 
 /**
- * Browser-side Supabase client. Holds only the public anon key — it is used purely to sign
- * the admin in and keep their session fresh. All privileged data access goes through the
- * admin-dashboard-api Edge Function, authenticated with the signed JWT this client issues.
+ * Browser-side Supabase client. Holds only the public anon key. Admins and viewers read
+ * everything through the admin-dashboard-api Edge Function; merchants read/write their own
+ * marketplace rows directly under RLS with this client's session. detectSessionInUrl lets
+ * the "Crear o restablecer contraseña" email link open a recovery session.
  */
 export const supabase = createClient(
   isSupabaseConfigured ? SUPABASE_URL! : 'https://placeholder.supabase.co',
@@ -22,7 +33,7 @@ export const supabase = createClient(
     auth: {
       persistSession: true,
       autoRefreshToken: true,
-      detectSessionInUrl: false,
+      detectSessionInUrl: true,
     },
   },
 );

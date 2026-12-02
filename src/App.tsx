@@ -26,6 +26,12 @@ import {
   GiftOutlined,
   BarChartOutlined,
   RiseOutlined,
+  ShopOutlined,
+  AppstoreOutlined,
+  ShoppingCartOutlined,
+  SolutionOutlined,
+  TagsOutlined,
+  ProfileOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import OverviewPage from './components/OverviewPage';
@@ -35,7 +41,14 @@ import SubscriptionsPage from './components/SubscriptionsPage';
 import FeaturesPage from './components/FeaturesPage';
 import GiveawaysPage from './components/GiveawaysPage';
 import LeadsPage from './components/LeadsPage';
+import MyStorePage from './components/marketplace/MyStorePage';
+import MyItemsPage from './components/marketplace/MyItemsPage';
+import MyOrdersPage from './components/marketplace/MyOrdersPage';
+import MerchantsPage from './components/marketplace/MerchantsPage';
+import CategoriesPage from './components/marketplace/CategoriesPage';
+import AllOrdersPage from './components/marketplace/AllOrdersPage';
 import LoginPage from './components/LoginPage';
+import SetPasswordPage from './components/SetPasswordPage';
 import { useAdminData } from './hooks/useAdminData';
 import { useAuth } from './lib/auth';
 import { type TabKey } from './lib/roles';
@@ -54,19 +67,29 @@ const MENU_ICONS: Record<TabKey, ReactNode> = {
   contacts: <MailOutlined />,
   subscriptions: <CreditCardOutlined />,
   leads: <RiseOutlined />,
+  merchants: <SolutionOutlined />,
+  categories: <TagsOutlined />,
+  allOrders: <ProfileOutlined />,
+  myOrders: <ShoppingCartOutlined />,
+  myItems: <AppstoreOutlined />,
+  myStore: <ShopOutlined />,
 };
 
-const TAB_ORDER: TabKey[] = ['overview', 'users', 'features', 'leads', 'giveaways', 'contacts', 'subscriptions'];
+const TAB_ORDER: TabKey[] = [
+  'overview', 'users', 'features', 'leads', 'giveaways', 'contacts', 'subscriptions',
+  'merchants', 'categories', 'allOrders',
+  'myOrders', 'myItems', 'myStore',
+];
 
 export default function App() {
   const { t, i18n } = useTranslation();
-  const { session, email, role, permissions, loading: authLoading, signOut } = useAuth();
+  const { session, email, role, permissions, loading: authLoading, signOut, recovering } = useAuth();
   const [tab, setTab] = useState<TabKey>('overview');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const screens = useBreakpoint();
   const isMobile = screens.md === false || (typeof window !== 'undefined' && window.innerWidth < 768);
 
-  const { data, loading, connection, refresh } = useAdminData(Boolean(role));
+  const { data, loading, connection, refresh } = useAdminData(Boolean(role) && permissions.usesAdminData);
 
   const allowedTabs = permissions.tabs;
 
@@ -92,6 +115,8 @@ export default function App() {
       </Layout>
     );
   }
+
+  if (recovering) return <SetPasswordPage />;
 
   if (!session || !role) {
     return <LoginPage languageMenu={languageMenu} />;
@@ -191,12 +216,14 @@ export default function App() {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 10 : 16, flexShrink: 0 }}>
-            {!isMobile ? (
-              <Badge status={conn.status} text={conn.text} />
-            ) : (
-              <Tooltip title={conn.text}>
-                <Badge status={conn.status} />
-              </Tooltip>
+            {permissions.usesAdminData && (
+              !isMobile ? (
+                <Badge status={conn.status} text={conn.text} />
+              ) : (
+                <Tooltip title={conn.text}>
+                  <Badge status={conn.status} />
+                </Tooltip>
+              )
             )}
 
             <Dropdown menu={languageMenu} placement="bottomRight">
@@ -215,7 +242,7 @@ export default function App() {
                     label: (
                       <div style={{ padding: '4px 0' }}>
                         <div style={{ fontWeight: 600, color: 'rgba(0,0,0,0.88)' }}>{email}</div>
-                        <Tag color={role === 'owner' ? 'red' : 'default'} style={{ marginTop: 4 }}>
+                        <Tag color={role === 'owner' ? 'red' : role === 'merchant' ? 'gold' : 'default'} style={{ marginTop: 4 }}>
                           {t(`roles.${role}`)}
                         </Tag>
                       </div>
@@ -238,7 +265,7 @@ export default function App() {
                 {!isMobile && (
                   <span>
                     <Text style={{ fontSize: 13 }}>{email}</Text>{' '}
-                    <Tag color={role === 'owner' ? 'red' : 'default'}>{t(`roles.${role}`)}</Tag>
+                    <Tag color={role === 'owner' ? 'red' : role === 'merchant' ? 'gold' : 'default'}>{t(`roles.${role}`)}</Tag>
                   </span>
                 )}
               </Space>
@@ -263,6 +290,12 @@ export default function App() {
             <SubscriptionsPage data={data} />
           )}
           {tab === 'leads' && allowedTabs.includes('leads') && <LeadsPage data={data} loading={loading} />}
+          {tab === 'myOrders' && allowedTabs.includes('myOrders') && <MyOrdersPage />}
+          {tab === 'myItems' && allowedTabs.includes('myItems') && <MyItemsPage />}
+          {tab === 'myStore' && allowedTabs.includes('myStore') && <MyStorePage />}
+          {tab === 'merchants' && allowedTabs.includes('merchants') && <MerchantsPage />}
+          {tab === 'categories' && allowedTabs.includes('categories') && <CategoriesPage />}
+          {tab === 'allOrders' && allowedTabs.includes('allOrders') && <AllOrdersPage />}
         </Content>
       </Layout>
     </Layout>

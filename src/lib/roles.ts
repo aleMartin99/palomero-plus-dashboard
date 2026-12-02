@@ -5,11 +5,15 @@
  * The authoritative copy lives in supabase/functions/admin-dashboard-api/index.ts and is
  * what actually *enforces* them — hiding a button in React stops nobody who opens devtools.
  * If you change a permission here, change it there too.
+ * merchant: see supabase/functions/admin-dashboard-api/rules.ts
  */
 
-export type Role = 'owner' | 'viewer';
+export type Role = 'owner' | 'viewer' | 'merchant';
 
-export type TabKey = 'overview' | 'users' | 'features' | 'giveaways' | 'contacts' | 'subscriptions' | 'leads';
+export type TabKey =
+  | 'overview' | 'users' | 'features' | 'giveaways' | 'contacts' | 'subscriptions' | 'leads'
+  | 'merchants' | 'categories' | 'allOrders'
+  | 'myStore' | 'myItems' | 'myOrders';
 
 export interface Permissions {
   /** Tabs this role may open. */
@@ -20,28 +24,38 @@ export interface Permissions {
   canManageContacts: boolean;
   /** May see per-user data: Leads tab, Pro/Free usage split, contact details. */
   canSeeUserData: boolean;
+  /** Loads the service-role admin bundle (getAll). Merchants never do. */
+  usesAdminData: boolean;
 }
 
 export const PERMISSIONS: Record<Role, Permissions> = {
   owner: {
-    tabs: ['overview', 'users', 'features', 'leads', 'giveaways', 'contacts', 'subscriptions'],
+    tabs: ['overview', 'users', 'features', 'leads', 'giveaways', 'contacts', 'subscriptions', 'merchants', 'categories', 'allOrders'],
     canBanUsers: true,
     canManageContacts: true,
     canSeeUserData: true,
+    usesAdminData: true,
   },
   viewer: {
     tabs: ['overview', 'users', 'features', 'giveaways'],
     canBanUsers: false,
     canManageContacts: false,
     canSeeUserData: false,
+    usesAdminData: true,
+  },
+  merchant: {
+    tabs: ['myOrders', 'myItems', 'myStore'],
+    canBanUsers: false,
+    canManageContacts: false,
+    canSeeUserData: false,
+    usesAdminData: false,
   },
 };
 
-export const ROLE_LABELS: Record<Role, string> = {
-  owner: 'Owner',
-  viewer: 'Viewer',
-};
+export const ROLE_LABELS: Record<Role, string> = { owner: 'Owner', viewer: 'Viewer', merchant: 'Merchant' };
+
+const NONE: Permissions = { tabs: [], canBanUsers: false, canManageContacts: false, canSeeUserData: false, usesAdminData: false };
 
 export function permissionsFor(role: Role | null): Permissions {
-  return role ? PERMISSIONS[role] : { tabs: [], canBanUsers: false, canManageContacts: false, canSeeUserData: false };
+  return role ? PERMISSIONS[role] : NONE;
 }
