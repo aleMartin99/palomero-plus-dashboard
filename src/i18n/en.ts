@@ -155,6 +155,7 @@ export const en: typeof es = {
     unknownDate: 'Unknown date',
   },
   contacts: {
+    count: '{{count}} requests',
     title: 'Contact requests & support',
     subtitle: 'Manage user feedback, bug reports, and support forms.',
     filterAll: 'All',
@@ -211,7 +212,7 @@ export const en: typeof es = {
     platform_unknown: 'No platform',
     platform_total: 'Total',
     platformPending: '"Pending sync" = had Pro and it no longer shows as active; it updates when they open the app ({{pending}} with an elapsed, unrenewed period and {{expired}} marked expired).',
-    platformNote: 'Monthly, annual and Total Pro count only users with Pro access right now. "No platform" = subscription with no store (iOS/Android) recorded yet.',
+    platformNote: 'Monthly, annual and Total Pro count only users with Pro access right now.',
   },
   features: {
     title: 'Most-used features',

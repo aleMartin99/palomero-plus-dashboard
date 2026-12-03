@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Typography, Segmented, Card, Empty, Tag, Button, Space, App, Row, Col } from 'antd';
+import { Typography, Segmented, Card, Empty, Tag, Button, Space, App, Row, Col, Pagination } from 'antd';
 import { CheckOutlined, CloseOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import type { AdminDataBundle, ContactStatus, ContactType } from '../types';
@@ -8,6 +8,8 @@ import { formatDateTime } from '../lib/helpers';
 import PageHeader from './PageHeader';
 
 const { Text, Paragraph } = Typography;
+
+const PAGE_SIZE = 10;
 
 interface Props {
   data: AdminDataBundle;
@@ -21,6 +23,7 @@ export default function ContactsPage({ data, onChanged, canManage }: Props) {
   const { message } = App.useApp();
   const [typeFilter, setTypeFilter] = useState<'all' | 'support' | 'bug' | 'feedback'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'new' | 'pending' | 'solved' | 'closed'>('all');
+  const [page, setPage] = useState(1);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   function typeTagFor(type: ContactType) {
@@ -51,8 +54,13 @@ export default function ContactsPage({ data, onChanged, canManage }: Props) {
       const statusMatch = statusFilter === 'all' || status === statusFilter;
 
       return typeMatch && statusMatch;
-    });
+    }).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')); // newest first
   }, [data.contactRequests, typeFilter, statusFilter]);
+
+  // Stay on a page that exists when a filter or a status change shrinks the list.
+  const lastPage = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, lastPage);
+  const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   async function setStatus(contactId: string, status: string) {
     setActionLoading(contactId);
@@ -75,7 +83,10 @@ export default function ContactsPage({ data, onChanged, canManage }: Props) {
           <Space direction="vertical" size={8} align="end">
             <Segmented
               value={typeFilter}
-              onChange={(v) => setTypeFilter(v as typeof typeFilter)}
+              onChange={(v) => {
+                setTypeFilter(v as typeof typeFilter);
+                setPage(1);
+              }}
               options={[
                 { label: t('contacts.filterAll'), value: 'all' },
                 { label: t('contacts.filterSupport'), value: 'support' },
@@ -85,7 +96,10 @@ export default function ContactsPage({ data, onChanged, canManage }: Props) {
             />
             <Segmented
               value={statusFilter}
-              onChange={(v) => setStatusFilter(v as typeof statusFilter)}
+              onChange={(v) => {
+                setStatusFilter(v as typeof statusFilter);
+                setPage(1);
+              }}
               options={[
                 { label: t('contacts.statusAll'), value: 'all' },
                 { label: t('contacts.statusNew'), value: 'new' },
@@ -108,7 +122,7 @@ export default function ContactsPage({ data, onChanged, canManage }: Props) {
           </Card>
         ) : (
           <Space direction="vertical" style={{ width: '100%' }} size={16}>
-            {filtered.map((c) => {
+            {pageItems.map((c) => {
               const status = c.status || 'new';
               const tt = typeTagFor(c.type);
               const st = statusTagFor(status);
@@ -167,6 +181,19 @@ export default function ContactsPage({ data, onChanged, canManage }: Props) {
                 </Card>
               );
             })}
+            <Pagination
+              align="end"
+              current={currentPage}
+              pageSize={PAGE_SIZE}
+              total={filtered.length}
+              showSizeChanger={false}
+              hideOnSinglePage
+              showTotal={(total) => t('contacts.count', { count: total })}
+              onChange={(p) => {
+                setPage(p);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
           </Space>
         )}
       </div>

@@ -69,7 +69,7 @@ export default function SubscriptionsPage({ data }: Props) {
       dataIndex: 'label',
       render: (v, r) => (r.strong ? <Text strong>{v}</Text> : v),
     },
-    ...(['ios', 'android', 'unknown', 'total'] as const).map((k) => ({
+    ...(['ios', 'android', 'total'] as const).map((k) => ({
       title: t(`subscriptions.platform_${k}`),
       align: 'right' as const,
       render: (_: unknown, r: (typeof platformRows)[number]) =>
@@ -115,7 +115,7 @@ export default function SubscriptionsPage({ data }: Props) {
         if (!isProPlan(s.plan_id)) return <Text type="secondary">—</Text>;
         const p = platformOf(s);
         return p === 'unknown' ? (
-          <Tag>{t('subscriptions.platform_unknown')}</Tag>
+          <Text type="secondary">—</Text>
         ) : (
           <Tag color={p === 'ios' ? 'geekblue' : 'green'}>{t(`subscriptions.platform_${p}`)}</Tag>
         );
@@ -123,7 +123,6 @@ export default function SubscriptionsPage({ data }: Props) {
       filters: [
         { text: t('subscriptions.platform_ios'), value: 'ios' },
         { text: t('subscriptions.platform_android'), value: 'android' },
-        { text: t('subscriptions.platform_unknown'), value: 'unknown' },
       ],
       onFilter: (value, s) => isProPlan(s.plan_id) && platformOf(s) === value,
     },
