@@ -51,6 +51,16 @@ export default function SubscriptionsPage({ data }: Props) {
     { key: 'monthly', label: t('subscriptions.proMonthly'), counts: breakdown.monthly },
     { key: 'annual', label: t('subscriptions.proAnnual'), counts: breakdown.annual },
     { key: 'total', label: t('subscriptions.totalPro'), counts: breakdown.total, strong: true },
+    { key: 'lapsed', label: t('subscriptions.pendingSyncRow'), counts: breakdown.lapsed },
+    {
+      key: 'all',
+      label: t('subscriptions.totalWithPending'),
+      counts: (['ios', 'android', 'unknown', 'total'] as const).reduce(
+        (acc, k) => ({ ...acc, [k]: breakdown.total[k] + breakdown.lapsed[k] }),
+        { ios: 0, android: 0, unknown: 0, total: 0 },
+      ),
+      strong: true,
+    },
   ];
 
   const platformColumns: ColumnsType<(typeof platformRows)[number]> = [
