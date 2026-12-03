@@ -12,7 +12,8 @@ import {
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import type { AdminDataBundle } from '../types';
-import { hasLapsedProSub, isProUser, isVerified } from '../lib/helpers';
+import { isVerified } from '../lib/helpers';
+import { buildPlatformBreakdown } from '../lib/platformBreakdown';
 import SignupsChart from './SignupsChart';
 import PlanMixChart from './PlanMixChart';
 import PageHeader from './PageHeader';
@@ -76,14 +77,11 @@ export default function OverviewPage({ data, loading, onRefresh, newOrders, canS
   const verifiedPercent = validUsers.length ? Math.round((verifiedUsersCount / validUsers.length) * 100) : 0;
   const avgPigeons = validUsers.length ? (pigeons.length / validUsers.length).toFixed(1) : '0';
 
-  const proCount = useMemo(
-    () => validUsers.filter((u) => isProUser(subscriptions, u.id)).length,
-    [validUsers, subscriptions],
-  );
-  const lapsedCount = useMemo(
-    () => validUsers.filter((u) => hasLapsedProSub(subscriptions, u.id)).length,
-    [validUsers, subscriptions],
-  );
+  // Same breakdown as Suscripciones, so the two pages always show the same numbers.
+  const breakdown = useMemo(() => buildPlatformBreakdown(users, subscriptions), [users, subscriptions]);
+  const proCount = breakdown.total.total;
+  const pendingSyncCount = breakdown.pendingSync.total;
+  const expiredCount = breakdown.expired.total;
 
   // Fixed at mount: the page is re-opened (or refreshed) far more often than a day rolls over.
   const [now] = useState(() => Date.now());
@@ -151,11 +149,11 @@ export default function OverviewPage({ data, loading, onRefresh, newOrders, canS
               <>
                 <Tooltip title={t('overview.lapsedHint')}>
                   <Text type="secondary" style={{ fontSize: 12, cursor: 'help' }}>
-                    {t('overview.lapsed', { count: lapsedCount })}
+                    {t('overview.lapsed', { count: pendingSyncCount })}
                   </Text>
                 </Tooltip>
                 {dot}
-                {muted(t('overview.total', { count: proCount + lapsedCount }))}
+                {muted(t('overview.expired', { count: expiredCount }))}
               </>
             }
           />
