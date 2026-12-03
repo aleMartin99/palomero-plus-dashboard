@@ -3,6 +3,7 @@ import { Alert, App, Button, Card, Dropdown, Image, Input, Select, Space, Switch
 import { MoreOutlined, PlusOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../lib/auth';
+import PageHeader from '../PageHeader';
 import ItemFormDrawer from './ItemFormDrawer';
 import { formatUsd } from '../../lib/marketplace';
 import { listCategories, listMyItems, updateItem } from '../../lib/merchantApi';
@@ -60,10 +61,13 @@ export default function MyItemsPage() {
   const suspended = merchantStatus === 'suspended';
 
   return (
-    <Card
+    <div>
+    <PageHeader
       title={t('nav.myItems')}
+      subtitle={t('market.pages.myItems')}
       extra={<Button type="primary" icon={<PlusOutlined />} disabled={suspended} onClick={() => open(null)}>{t('market.items.new')}</Button>}
-    >
+    />
+    <Card>
       {suspended && <Alert type="warning" showIcon message={t('market.suspended')} style={{ marginBottom: 16 }} />}
       <Space wrap style={{ marginBottom: 16 }}>
         <Input.Search allowClear placeholder={t('market.items.search')} onChange={(e) => setSearch(e.target.value)} style={{ width: 240 }} />
@@ -118,5 +122,6 @@ export default function MyItemsPage() {
         />
       )}
     </Card>
+    </div>
   );
 }

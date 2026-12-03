@@ -4,8 +4,10 @@ import { CheckOutlined, CloseOutlined, QuestionCircleOutlined } from '@ant-desig
 import { useTranslation } from 'react-i18next';
 import type { AdminDataBundle, ContactStatus, ContactType } from '../types';
 import { updateContactStatus } from '../lib/api';
+import { formatDateTime } from '../lib/helpers';
+import PageHeader from './PageHeader';
 
-const { Title, Text, Paragraph } = Typography;
+const { Text, Paragraph } = Typography;
 
 interface Props {
   data: AdminDataBundle;
@@ -66,14 +68,10 @@ export default function ContactsPage({ data, onChanged, canManage }: Props) {
 
   return (
     <div>
-      <Row justify="space-between" align="middle" gutter={[16, 16]}>
-        <Col>
-          <Title level={3} style={{ margin: 0 }}>
-            {t('contacts.title')}
-          </Title>
-          <Text type="secondary">{t('contacts.subtitle')}</Text>
-        </Col>
-        <Col>
+      <PageHeader
+        title={t('contacts.title')}
+        subtitle={t('contacts.subtitle')}
+        extra={
           <Space direction="vertical" size={8} align="end">
             <Segmented
               value={typeFilter}
@@ -97,10 +95,10 @@ export default function ContactsPage({ data, onChanged, canManage }: Props) {
               ]}
             />
           </Space>
-        </Col>
-      </Row>
+        }
+      />
 
-      <div style={{ marginTop: 24 }}>
+      <div>
         {filtered.length === 0 ? (
           <Card>
             <Empty
@@ -115,14 +113,7 @@ export default function ContactsPage({ data, onChanged, canManage }: Props) {
               const tt = typeTagFor(c.type);
               const st = statusTagFor(status);
               return (
-                <Card
-                  key={c.id}
-                  hoverable={canManage}
-                  style={{ opacity: status === 'solved' || status === 'closed' ? 0.65 : 1 }}
-                  onClick={() => {
-                    if (canManage && status === 'new') setStatus(c.id, 'pending');
-                  }}
-                >
+                <Card key={c.id} style={{ opacity: status === 'solved' || status === 'closed' ? 0.65 : 1 }}>
                   <Row justify="space-between" gutter={[16, 16]}>
                     <Col flex="auto">
                       <Space wrap>
@@ -135,10 +126,11 @@ export default function ContactsPage({ data, onChanged, canManage }: Props) {
                       <Paragraph style={{ marginTop: 8, marginBottom: 8 }}>{c.description}</Paragraph>
                       <Text type="secondary" style={{ fontSize: 12 }}>
                         {t('contacts.by')} <Text strong>{c.user_email}</Text>
+                        {c.created_at ? ` · ${formatDateTime(c.created_at)}` : null}
                       </Text>
                     </Col>
                     <Col>
-                      <Space onClick={(e) => e.stopPropagation()}>
+                      <Space>
                         {canManage && status === 'new' && (
                           <Button
                             size="small"

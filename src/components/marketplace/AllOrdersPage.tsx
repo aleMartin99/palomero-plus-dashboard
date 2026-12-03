@@ -3,6 +3,7 @@ import { App, Button, Card, Select, Space, Table } from 'antd';
 import { ReloadOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
+import PageHeader from '../PageHeader';
 import OrderDetailDrawer from './OrderDetailDrawer';
 import OrderStatusTag from './OrderStatusTag';
 import { listAllOrders } from '../../lib/api';
@@ -30,7 +31,13 @@ export default function AllOrdersPage() {
   const rows = status === 'all' ? orders : orders.filter((o) => o.status === status);
 
   return (
-    <Card title={t('nav.allOrders')} extra={<Button icon={<ReloadOutlined />} onClick={load}>{t('market.refresh')}</Button>}>
+    <div>
+    <PageHeader
+      title={t('nav.allOrders')}
+      subtitle={t('market.pages.allOrders')}
+      extra={<Button icon={<ReloadOutlined />} loading={loading} onClick={load}>{t('market.refresh')}</Button>}
+    />
+    <Card>
       <Space style={{ marginBottom: 16 }}>
         <Select value={status} onChange={setStatus} style={{ width: 200 }} options={[
           { value: 'all', label: t('market.orders.all') },
@@ -55,5 +62,6 @@ export default function AllOrdersPage() {
       />
       <OrderDetailDrawer order={selected} onClose={() => setSelected(null)} readOnly />
     </Card>
+    </div>
   );
 }

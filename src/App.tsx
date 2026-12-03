@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import type { MenuProps } from 'antd';
 import {
   Layout,
   Menu,
@@ -52,6 +53,8 @@ import SetPasswordPage from './components/SetPasswordPage';
 import { useAdminData } from './hooks/useAdminData';
 import { useAuth } from './lib/auth';
 import { type TabKey } from './lib/roles';
+import { sectionsFor } from './lib/navigation';
+import { useNewOrdersCount } from './hooks/useNewOrdersCount';
 import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, setLanguage } from './i18n';
 import { appColors } from './theme/tokens';
 
@@ -75,15 +78,9 @@ const MENU_ICONS: Record<TabKey, ReactNode> = {
   myStore: <ShopOutlined />,
 };
 
-const TAB_ORDER: TabKey[] = [
-  'overview', 'users', 'features', 'leads', 'giveaways', 'contacts', 'subscriptions',
-  'merchants', 'categories', 'allOrders',
-  'myOrders', 'myItems', 'myStore',
-];
-
 export default function App() {
   const { t, i18n } = useTranslation();
-  const { session, email, role, permissions, loading: authLoading, signOut, recovering } = useAuth();
+  const { session, email, userId, role, permissions, loading: authLoading, signOut, recovering } = useAuth();
   const [tab, setTab] = useState<TabKey>('overview');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const screens = useBreakpoint();
@@ -92,6 +89,16 @@ export default function App() {
   const { data, loading, connection, refresh } = useAdminData(Boolean(role) && permissions.usesAdminData);
 
   const allowedTabs = permissions.tabs;
+  const newOrders = useNewOrdersCount(role, userId, tab);
+  const newContacts = permissions.canManageContacts
+    ? data.contactRequests.filter((c) => (c.status || 'new') === 'new').length
+    : 0;
+  // Pending work shown as a count next to the menu entry that handles it.
+  const pending: Partial<Record<TabKey, number>> = {
+    contacts: newContacts,
+    allOrders: newOrders ?? 0,
+    myOrders: newOrders ?? 0,
+  };
 
   useEffect(() => {
     if (allowedTabs.length && !allowedTabs.includes(tab)) {
@@ -139,16 +146,29 @@ export default function App() {
     </div>
   );
 
+  const menuItem = (k: TabKey) => ({
+    key: k,
+    icon: MENU_ICONS[k],
+    label: pending[k] ? (
+      <span style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%' }}>
+        <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{t(`nav.${k}`)}</span>
+        <Badge count={pending[k]} size="small" />
+      </span>
+    ) : (
+      t(`nav.${k}`)
+    ),
+  });
+
   const navigationMenu = (
     <Menu
       mode="inline"
       selectedKeys={[tab]}
-      style={{ borderRight: 0 }}
-      items={TAB_ORDER.filter((k) => allowedTabs.includes(k)).map((k) => ({
-        key: k,
-        icon: MENU_ICONS[k],
-        label: t(`nav.${k}`),
-      }))}
+      style={{ borderRight: 0, padding: '8px 0' }}
+      items={sectionsFor(allowedTabs).flatMap<NonNullable<MenuProps['items']>[number]>((section) =>
+        section.label
+          ? [{ type: 'group' as const, key: section.key, label: t(`navGroups.${section.label}`), children: section.tabs.map(menuItem) }]
+          : section.tabs.map(menuItem),
+      )}
       onClick={(e) => {
         setTab(e.key as TabKey);
         setMobileDrawerOpen(false);
@@ -274,7 +294,14 @@ export default function App() {
         </Header>
         <Content style={{ margin: isMobile ? '16px 12px' : 24, minHeight: 280 }}>
           {tab === 'overview' && allowedTabs.includes('overview') && (
-            <OverviewPage data={data} loading={loading} onRefresh={refresh} />
+            <OverviewPage
+              data={data}
+              loading={loading}
+              onRefresh={refresh}
+              newOrders={allowedTabs.includes('allOrders') ? newOrders : null}
+              canSeeContacts={allowedTabs.includes('contacts')}
+              onNavigate={setTab}
+            />
           )}
           {tab === 'users' && allowedTabs.includes('users') && (
             <UsersPage data={data} onChanged={refresh} canBan={permissions.canBanUsers} />

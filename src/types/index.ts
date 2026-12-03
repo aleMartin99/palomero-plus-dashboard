@@ -39,6 +39,7 @@ export interface ContactRequest {
   description: string;
   type: ContactType;
   status: ContactStatus;
+  created_at?: string | null;
 }
 
 export interface SubscriptionPlan {

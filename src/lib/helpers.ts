@@ -82,9 +82,19 @@ export function isSubscriptionExpired(s: Subscription): boolean {
   return !grantsProAccess(s);
 }
 
+/** Day/month/year, the format the panel and the app use everywhere ('YYYY-MM-DD…' in, 'DD/MM/YYYY' out). */
 export function formatDate(value?: string | null): string {
-  if (!value) return '--';
-  return value.substring(0, 10);
+  const m = value?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '—';
+}
+
+/** Date and local time, 'DD/MM/YYYY HH:mm', for timestamps (orders, captures). */
+export function formatDateTime(value?: string | null): string {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '—';
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
 export function isVerified(u: AdminUser): boolean {

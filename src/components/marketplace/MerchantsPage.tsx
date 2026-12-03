@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, App, Button, Card, Descriptions, Input, Popconfirm, Space, Table, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
+import PageHeader from '../PageHeader';
 import { findUserByEmail, grantMerchant, listMerchants, setMerchantStatus, type FoundUser } from '../../lib/api';
 import type { MerchantRow } from '../../types';
 
@@ -54,6 +55,8 @@ export default function MerchantsPage() {
   }
 
   return (
+    <div>
+    <PageHeader title={t('nav.merchants')} subtitle={t('market.pages.merchants')} />
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
       <Card title={t('market.merchants.grantTitle')}>
         <Input.Search placeholder={t('market.merchants.searchEmail')} enterButton={t('market.merchants.find')}
@@ -61,7 +64,7 @@ export default function MerchantsPage() {
         {found && !found.user && <Alert type="info" showIcon message={t('market.merchants.notFound')} style={{ marginTop: 16 }} />}
         {found?.user && (
           <Descriptions size="small" bordered column={1} style={{ marginTop: 16, maxWidth: 520 }}>
-            <Descriptions.Item label="Email">{found.user.email}</Descriptions.Item>
+            <Descriptions.Item label={t('market.merchants.email')}>{found.user.email}</Descriptions.Item>
             <Descriptions.Item label={t('market.merchants.name')}>{found.user.displayName ?? '—'}</Descriptions.Item>
             <Descriptions.Item label={t('market.merchants.loft')}>{found.user.loftName ?? '—'}</Descriptions.Item>
             <Descriptions.Item label={t('market.items.status')}>
@@ -73,7 +76,7 @@ export default function MerchantsPage() {
         )}
       </Card>
 
-      <Card title={t('nav.merchants')}>
+      <Card title={t('market.merchants.listTitle')}>
         <Table<Row>
           rowKey="user_id"
           loading={loading}
@@ -83,7 +86,7 @@ export default function MerchantsPage() {
           locale={{ emptyText: t('market.merchants.empty') }}
           columns={[
             { title: t('market.store.name'), dataIndex: 'store_name' },
-            { title: 'Email', dataIndex: 'email', render: (v) => v ?? '—' },
+            { title: t('market.merchants.email'), dataIndex: 'email', render: (v) => v ?? '—' },
             { title: t('market.store.city'), dataIndex: 'city', render: (v) => v ?? '—' },
             { title: t('market.merchants.since'), key: 'since', render: (_, r) => dayjs(r.approved_at).format('DD/MM/YYYY') },
             { title: t('market.items.status'), key: 'status', render: (_, r) =>
@@ -102,5 +105,6 @@ export default function MerchantsPage() {
         />
       </Card>
     </Space>
+    </div>
   );
 }

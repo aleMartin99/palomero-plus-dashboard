@@ -20,8 +20,9 @@ import { buildLeads, contactLink } from '../lib/leads';
 import type { Lead } from '../lib/leads';
 import type { LeadReason } from '../lib/leadsConfig';
 import type { AdminDataBundle, FeatureUsageUserRow } from '../types';
+import PageHeader from './PageHeader';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 const ALL_REASONS: LeadReason[] = [
   'at_limit',
@@ -194,13 +195,10 @@ export default function LeadsPage({ data, loading: bundleLoading }: Props) {
   const isLoading = bundleLoading || usageLoading;
 
   return (
-    <Space orientation="vertical" size="large" style={{ width: '100%' }}>
-      <div>
-        <Title level={3} style={{ marginBottom: 4 }}>{t('leads.title')}</Title>
-        <Text type="secondary">{t('leads.subtitle')}</Text>
-      </div>
+    <div>
+      <PageHeader title={t('leads.title')} subtitle={t('leads.subtitle')} />
 
-      <Card style={{ borderRadius: 16 }} variant="borderless">
+      <Card>
         <Space orientation="vertical" size="middle" style={{ width: '100%', marginBottom: 16 }}>
           <Space wrap>
             <Input.Search
@@ -246,6 +244,6 @@ export default function LeadsPage({ data, loading: bundleLoading }: Props) {
           />
         )}
       </Card>
-    </Space>
+    </div>
   );
 }

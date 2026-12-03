@@ -16,6 +16,8 @@ export default function ThemedApp({ children }: { children: ReactNode }) {
   return (
     <ConfigProvider
       locale={ANTD_LOCALES[lang]}
+      // One card style for every page: no outline, a soft lift off the grey background.
+      card={{ variant: 'borderless', styles: { root: { boxShadow: '0 1px 4px rgba(0, 0, 0, 0.08)' } } }}
       theme={{
         token: {
           colorPrimary: appColors.primary,
