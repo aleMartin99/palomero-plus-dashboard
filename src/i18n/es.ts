@@ -154,6 +154,7 @@ export const es = {
   contacts: {
     title: 'Solicitudes de contacto y soporte',
     subtitle: 'Gestiona comentarios, informes de errores y formularios de soporte.',
+    count: '{{count}} solicitudes',
     filterAll: 'Todas',
     filterSupport: 'Soporte',
     filterBugs: 'Errores',
@@ -208,7 +209,7 @@ export const es = {
     platform_unknown: 'Sin plataforma',
     platform_total: 'Total',
     platformPending: '"Por sincronizar" = tuvieron Pro y ahora no aparece activo; se actualiza al abrir la app ({{pending}} con el periodo vencido sin renovar y {{expired}} marcados como expirados).',
-    platformNote: 'Mensual, anual y Total Pro cuentan solo usuarios con Pro activo ahora. "Sin plataforma" = suscripción sin tienda (iOS/Android) registrada todavía.',
+    platformNote: 'Mensual, anual y Total Pro cuentan solo usuarios con Pro activo ahora.',
   },
   features: {
     title: 'Funciones más usadas',
