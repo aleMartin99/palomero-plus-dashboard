@@ -3,6 +3,7 @@ import { Alert, App, Avatar, Button, Card, Form, Input, Select, Space, Spin, Upl
 import { ShopOutlined, UploadOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../lib/auth';
+import PageHeader from '../PageHeader';
 import { getMyMerchant, removeImages, updateMyStore, uploadImage } from '../../lib/merchantApi';
 import { logoPath } from '../../lib/marketplace';
 import { CONTACT_TYPES, type MerchantRow } from '../../types';
@@ -63,9 +64,11 @@ export default function MyStorePage() {
   if (!merchant) return <Alert type="warning" showIcon message={t('market.noStore')} />;
 
   return (
+    <div>
+    <PageHeader title={t('nav.myStore')} subtitle={t('market.pages.myStore')} />
     <Space direction="vertical" size={16} style={{ width: '100%', maxWidth: 640 }}>
       {merchantStatus === 'suspended' && <Alert type="warning" showIcon message={t('market.suspended')} />}
-      <Card title={t('nav.myStore')}>
+      <Card>
         <Space align="center" size={16} style={{ marginBottom: 16 }}>
           <Avatar size={64} src={merchant.logo_url ?? undefined} icon={<ShopOutlined />} shape="square" />
           <Upload accept="image/jpeg,image/png,image/webp" showUploadList={false} beforeUpload={onLogo}>
@@ -92,5 +95,6 @@ export default function MyStorePage() {
         </Form>
       </Card>
     </Space>
+    </div>
   );
 }

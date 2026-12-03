@@ -46,3 +46,22 @@ describe('platformBreakdown', () => {
     assert.equal(platformOf({ platform: 'web' } as unknown as Subscription), 'unknown');
   });
 });
+
+describe('platformBreakdown lapsed', () => {
+  it('matches the Resumen "por sincronizar" count (hasLapsedProSub)', async () => {
+    const { hasLapsedProSub } = await import('./helpers.ts');
+    const users = [user('a'), user('b'), user('c'), user('d'), user('e', 'deleted')];
+    const subs = [
+      sub({ user_id: 'a', plan_id: 'pro_monthly', platform: 'ios', end_date: future }),
+      sub({ user_id: 'b', plan_id: 'pro_monthly', platform: 'ios', status: 'active', end_date: past }),
+      sub({ user_id: 'c', plan_id: 'pro_annual', platform: 'android', status: 'expired', end_date: past }),
+      sub({ user_id: 'd', plan_id: 'free' }),
+      sub({ user_id: 'e', plan_id: 'pro_monthly', status: 'expired', end_date: past }),
+    ];
+    const r = buildPlatformBreakdown(users, subs);
+    const resumen = users.filter((u) => u.account_status !== 'deleted' && hasLapsedProSub(subs, u.id)).length;
+    assert.equal(r.lapsed.total, resumen);
+    assert.deepEqual(r.lapsed, { ios: 1, android: 1, unknown: 0, total: 2 });
+    assert.equal(r.lapsed.total, r.pendingSync.total + r.expired.total);
+  });
+});

@@ -31,8 +31,10 @@ import {
   formatDate,
 } from '../lib/helpers';
 import { exportGiveawayPdf, type GiveawayParticipant } from '../lib/exportPdf';
+import { appColors, chartColors } from '../theme/tokens';
+import PageHeader from './PageHeader';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 interface Props {
   data: AdminDataBundle;
@@ -193,53 +195,48 @@ export default function GiveawaysPage({ data, loading }: Props) {
     {
       key: 'active',
       label: t('giveaways.downloadActive', { count: activeUsers.length }),
-      icon: <CrownOutlined style={{ color: '#059669' }} />,
+      icon: <CrownOutlined style={{ color: appColors.success }} />,
       onClick: () => handleExport('active'),
     },
     {
       key: 'lapsed',
       label: t('giveaways.downloadLapsed', { count: lapsedUsers.length }),
-      icon: <HourglassOutlined style={{ color: '#D97706' }} />,
+      icon: <HourglassOutlined style={{ color: chartColors.attention }} />,
       onClick: () => handleExport('lapsed'),
     },
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      {/* Header */}
-      <div>
-        <Title level={3} style={{ margin: 0 }}>
-          {t('giveaways.title')}
-        </Title>
-        <Text type="secondary">{t('giveaways.subtitle')}</Text>
-      </div>
+    <div>
+      <PageHeader title={t('giveaways.title')} subtitle={t('giveaways.subtitle')} />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
 
       {/* KPI Cards */}
       <Row gutter={[16, 16]}>
         <Col xs={24} sm={8}>
-          <Card hoverable style={{ borderTop: '3px solid #D97706' }}>
+          <Card>
             <Statistic
               title={t('giveaways.totalEligible')}
               value={allUsers.length}
-              prefix={<TrophyOutlined style={{ color: '#D97706', marginRight: 8 }} />}
+              prefix={<TrophyOutlined style={{ color: appColors.primary, marginRight: 8 }} />}
             />
           </Card>
         </Col>
         <Col xs={24} sm={8}>
-          <Card hoverable style={{ borderTop: '3px solid #059669' }}>
+          <Card>
             <Statistic
               title={t('giveaways.activeSubs')}
               value={activeUsers.length}
-              prefix={<CrownOutlined style={{ color: '#059669', marginRight: 8 }} />}
+              prefix={<CrownOutlined style={{ color: appColors.success, marginRight: 8 }} />}
             />
           </Card>
         </Col>
         <Col xs={24} sm={8}>
-          <Card hoverable style={{ borderTop: '3px solid #EF4444' }}>
+          <Card>
             <Statistic
               title={t('giveaways.lapsedSubs')}
               value={lapsedUsers.length}
-              prefix={<HourglassOutlined style={{ color: '#EF4444', marginRight: 8 }} />}
+              prefix={<HourglassOutlined style={{ color: chartColors.attention, marginRight: 8 }} />}
             />
           </Card>
         </Col>
@@ -262,7 +259,7 @@ export default function GiveawaysPage({ data, loading }: Props) {
                     value: 'active',
                     label: (
                       <span>
-                        <CrownOutlined style={{ color: '#059669', marginRight: 4 }} />
+                        <CrownOutlined style={{ color: appColors.success, marginRight: 4 }} />
                         {t('giveaways.activeTab', { count: activeUsers.length })}
                       </span>
                     ),
@@ -271,7 +268,7 @@ export default function GiveawaysPage({ data, loading }: Props) {
                     value: 'lapsed',
                     label: (
                       <span>
-                        <HourglassOutlined style={{ color: '#EF4444', marginRight: 4 }} />
+                        <HourglassOutlined style={{ color: chartColors.attention, marginRight: 4 }} />
                         {t('giveaways.lapsedTab', { count: lapsedUsers.length })}
                       </span>
                     ),
@@ -281,7 +278,7 @@ export default function GiveawaysPage({ data, loading }: Props) {
 
               <Input
                 placeholder={t('giveaways.searchPlaceholder')}
-                prefix={<SearchOutlined style={{ color: '#9CA3AF' }} />}
+                prefix={<SearchOutlined style={{ color: appColors.textMuted }} />}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 allowClear
@@ -320,7 +317,7 @@ export default function GiveawaysPage({ data, loading }: Props) {
               width: 60,
               align: 'center',
               render: (_val, _record, index) => (
-                <Text strong style={{ color: '#6B7280' }}>
+                <Text strong style={{ color: appColors.secondary }}>
                   {index + 1}
                 </Text>
               ),
@@ -333,7 +330,7 @@ export default function GiveawaysPage({ data, loading }: Props) {
                   <Avatar
                     size="small"
                     icon={<UserOutlined />}
-                    style={{ backgroundColor: record.isLapsed ? '#9CA3AF' : '#B71C1C' }}
+                    style={{ backgroundColor: record.isLapsed ? appColors.textMuted : appColors.primary }}
                   />
                   <Text strong>{record.name}</Text>
                 </Space>
@@ -384,6 +381,7 @@ export default function GiveawaysPage({ data, loading }: Props) {
           ]}
         />
       </Card>
+      </div>
     </div>
   );
 }

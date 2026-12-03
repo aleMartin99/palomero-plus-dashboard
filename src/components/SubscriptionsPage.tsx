@@ -12,8 +12,9 @@ import {
 } from '../lib/helpers';
 import { buildPlatformBreakdown, platformOf } from '../lib/platformBreakdown';
 import type { PlatformCounts } from '../lib/platformBreakdown';
+import PageHeader from './PageHeader';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 interface Props {
   data: AdminDataBundle;
@@ -50,6 +51,16 @@ export default function SubscriptionsPage({ data }: Props) {
     { key: 'monthly', label: t('subscriptions.proMonthly'), counts: breakdown.monthly },
     { key: 'annual', label: t('subscriptions.proAnnual'), counts: breakdown.annual },
     { key: 'total', label: t('subscriptions.totalPro'), counts: breakdown.total, strong: true },
+    { key: 'lapsed', label: t('subscriptions.pendingSyncRow'), counts: breakdown.lapsed },
+    {
+      key: 'all',
+      label: t('subscriptions.totalWithPending'),
+      counts: (['ios', 'android', 'unknown', 'total'] as const).reduce(
+        (acc, k) => ({ ...acc, [k]: breakdown.total[k] + breakdown.lapsed[k] }),
+        { ios: 0, android: 0, unknown: 0, total: 0 },
+      ),
+      strong: true,
+    },
   ];
 
   const platformColumns: ColumnsType<(typeof platformRows)[number]> = [
@@ -126,12 +137,9 @@ export default function SubscriptionsPage({ data }: Props) {
 
   return (
     <div>
-      <Title level={3} style={{ marginTop: 0 }}>
-        {t('subscriptions.title')}
-      </Title>
-      <Text type="secondary">{t('subscriptions.subtitle')}</Text>
+      <PageHeader title={t('subscriptions.title')} subtitle={t('subscriptions.subtitle')} />
 
-      <Card variant="borderless" title={t('subscriptions.platformTitle')} style={{ marginTop: 16, borderRadius: 16, boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
+      <Card title={t('subscriptions.platformTitle')}>
         <Table
           size="small"
           rowKey="key"

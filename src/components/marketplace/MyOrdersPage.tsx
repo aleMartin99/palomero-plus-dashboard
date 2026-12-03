@@ -3,6 +3,7 @@ import { App, Badge, Button, Card, DatePicker, Select, Space, Table } from 'antd
 import { ReloadOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import dayjs, { type Dayjs } from 'dayjs';
+import PageHeader from '../PageHeader';
 import OrderDetailDrawer from './OrderDetailDrawer';
 import OrderStatusTag from './OrderStatusTag';
 import { useAuth } from '../../lib/auth';
@@ -49,10 +50,13 @@ export default function MyOrdersPage() {
   };
 
   return (
-    <Card
+    <div>
+    <PageHeader
       title={<Space>{t('nav.myOrders')}<Badge count={counts.new} title={t('market.orderStatus.new')} /></Space>}
-      extra={<Button icon={<ReloadOutlined />} onClick={load}>{t('market.refresh')}</Button>}
-    >
+      subtitle={t('market.pages.myOrders')}
+      extra={<Button icon={<ReloadOutlined />} loading={loading} onClick={load}>{t('market.refresh')}</Button>}
+    />
+    <Card>
       <Space wrap style={{ marginBottom: 16 }}>
         <Select value={status} onChange={setStatus} style={{ width: 200 }} options={[
           { value: 'all', label: t('market.orders.all') },
@@ -78,5 +82,6 @@ export default function MyOrdersPage() {
       />
       <OrderDetailDrawer order={selected} onClose={() => setSelected(null)} onUpdated={replace} />
     </Card>
+    </div>
   );
 }

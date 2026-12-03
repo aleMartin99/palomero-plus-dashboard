@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Card, Empty, Segmented, Space, Table, Typography } from 'antd';
+import { Alert, Button, Card, Empty, Segmented, Space, Table } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useTranslation } from 'react-i18next';
 import { fetchFeatureUsage, fetchFeatureUsageByUser } from '../lib/api';
@@ -7,8 +7,8 @@ import { projectSummary, rankByGroup } from '../lib/featureRanking';
 import type { Group, Period, RankedRow } from '../lib/featureRanking';
 import { isProUser } from '../lib/helpers';
 import type { AdminDataBundle, FeatureUsageRow, FeatureUsageUserRow } from '../types';
+import PageHeader from './PageHeader';
 
-const { Title, Text } = Typography;
 
 interface Props {
   data: AdminDataBundle;
@@ -113,13 +113,10 @@ export default function FeaturesPage({ data, canSplitByPlan }: Props) {
   const isLoading = loading || (group !== 'all' && userLoading);
 
   return (
-    <Space orientation="vertical" size="large" style={{ width: '100%' }}>
-      <div>
-        <Title level={3} style={{ marginBottom: 4 }}>{t('features.title')}</Title>
-        <Text type="secondary">{t('features.subtitle')}</Text>
-      </div>
+    <div>
+      <PageHeader title={t('features.title')} subtitle={t('features.subtitle')} />
 
-      <Card style={{ borderRadius: 16 }} variant="borderless">
+      <Card>
         <Space style={{ marginBottom: 16 }} wrap>
           <Segmented<Period>
             value={period}
@@ -160,6 +157,6 @@ export default function FeaturesPage({ data, canSplitByPlan }: Props) {
           />
         )}
       </Card>
-    </Space>
+    </div>
   );
 }

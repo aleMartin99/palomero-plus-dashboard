@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Table,
   Avatar,
@@ -11,6 +11,8 @@ import {
   Popconfirm,
   Space,
   App,
+  Card,
+  Input,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { CheckOutlined, StopOutlined, CheckCircleFilled, SyncOutlined } from '@ant-design/icons';
@@ -19,13 +21,16 @@ import type { AdminDataBundle, AdminUser } from '../types';
 import { banUser, unbanUser } from '../lib/api';
 import {
   formatDate,
+  formatDateTime,
   getUserActivePremiumSub,
   initialOf,
   isProPlan,
+  isProUser,
   isVerified,
   planDisplayName,
 } from '../lib/helpers';
 import { appColors } from '../theme/tokens';
+import PageHeader from './PageHeader';
 
 const { Title, Text } = Typography;
 
@@ -41,6 +46,18 @@ export default function UsersPage({ data, onChanged, canBan }: Props) {
   const { message } = App.useApp();
   const [selected, setSelected] = useState<AdminUser | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+
+  const visibleUsers = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return data.users;
+    return data.users.filter((u) =>
+      [u.display_name, u.email, u.username, u.loft_name].some((v) => (v ?? '').toLowerCase().includes(q)),
+    );
+  }, [data.users, query]);
+
+  const sexLabel = (sex: string) =>
+    sex === 'M' ? t('users.sexMale') : sex === 'F' ? t('users.sexFemale') : t('users.sexUnknown');
 
   function statusTag(status: string) {
     if (status === 'active') return <Tag color="success">{t('users.statusActive')}</Tag>;
@@ -100,6 +117,17 @@ export default function UsersPage({ data, onChanged, canBan }: Props) {
         { text: t('users.statusDeleted'), value: 'deleted' },
       ],
       onFilter: (value, record) => record.account_status === value,
+    },
+    {
+      title: t('users.colPlan'),
+      key: 'plan',
+      render: (_, u) =>
+        isProUser(data.subscriptions, u.id) ? <Tag color="gold">Pro</Tag> : <Tag>{t('users.planFree')}</Tag>,
+      filters: [
+        { text: 'Pro', value: 'pro' },
+        { text: t('users.planFree'), value: 'free' },
+      ],
+      onFilter: (value, u) => (value === 'pro') === isProUser(data.subscriptions, u.id),
     },
     {
       title: t('users.colVerification'),
@@ -162,19 +190,27 @@ export default function UsersPage({ data, onChanged, canBan }: Props) {
 
   return (
     <div>
-      <Title level={3} style={{ marginTop: 0 }}>
-        {t('users.title')}
-      </Title>
-      <Text type="secondary">{t('users.subtitle')}</Text>
+      <PageHeader title={t('users.title')} subtitle={t('users.subtitle')} />
 
-      <Table
-        style={{ marginTop: 16 }}
-        rowKey="id"
-        columns={columns}
-        dataSource={data.users}
-        scroll={{ x: 'max-content' }}
-        pagination={{ pageSize: 10, showSizeChanger: false }}
-      />
+      <Card>
+        <Input.Search
+          allowClear
+          placeholder={t('users.searchPlaceholder')}
+          onChange={(e) => setQuery(e.target.value)}
+          style={{ maxWidth: 320, marginBottom: 16 }}
+        />
+        <Table
+          rowKey="id"
+          columns={columns}
+          dataSource={visibleUsers}
+          scroll={{ x: 'max-content' }}
+          pagination={{
+            pageSize: 10,
+            showSizeChanger: false,
+            showTotal: (total) => t('users.count', { count: total }),
+          }}
+        />
+      </Card>
 
       <Drawer
         title={selected?.display_name}
@@ -187,7 +223,7 @@ export default function UsersPage({ data, onChanged, canBan }: Props) {
             <Descriptions column={1} bordered size="small">
               <Descriptions.Item label={t('users.drawerEmail')}>{selected.email}</Descriptions.Item>
               <Descriptions.Item label={t('users.drawerUsername')}>
-                @{selected.username || 'fancier'}
+                {selected.username ? `@${selected.username}` : '—'}
               </Descriptions.Item>
               <Descriptions.Item label={t('users.drawerStatus')}>
                 {statusTag(selected.account_status)}
@@ -231,7 +267,7 @@ export default function UsersPage({ data, onChanged, canBan }: Props) {
                 <List.Item>
                   <Text strong>{p.name || t('users.unnamedPigeon')}</Text>
                   <Text type="secondary">
-                    {p.ring_number || t('users.noRing')} ({p.sex || 'U'})
+                    {p.ring_number || t('users.noRing')} · {sexLabel(p.sex)}
                   </Text>
                 </List.Item>
               )}
@@ -254,9 +290,7 @@ export default function UsersPage({ data, onChanged, canBan }: Props) {
                       <Text strong>{pigeon ? pigeon.name : t('users.unknownPigeon')}</Text>
                     </span>
                     <Text type="secondary">
-                      {c.captured_at
-                        ? c.captured_at.substring(0, 16).replace('T', ' ')
-                        : t('users.unknownDate')}
+                      {c.captured_at ? formatDateTime(c.captured_at) : t('users.unknownDate')}
                     </Text>
                   </List.Item>
                 );

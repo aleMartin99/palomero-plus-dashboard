@@ -20,6 +20,11 @@ export interface PlatformBreakdown {
   pendingSync: PlatformCounts;
   /** Pro plan rows that no longer grant access and are not pending sync. */
   expired: PlatformCounts;
+  /**
+   * pendingSync + expired: every user who had Pro and doesn't have it right now. This is the
+   * "por sincronizar" figure on Resumen (hasLapsedProSub), shown the same way here.
+   */
+  lapsed: PlatformCounts;
 }
 
 const empty = (): PlatformCounts => ({ ios: 0, android: 0, unknown: 0, total: 0 });
@@ -52,6 +57,7 @@ export function buildPlatformBreakdown(
     total: empty(),
     pendingSync: empty(),
     expired: empty(),
+    lapsed: empty(),
   };
   const byUser = new Map<string, Subscription[]>();
   for (const s of subscriptions) {
@@ -75,6 +81,7 @@ export function buildPlatformBreakdown(
       (b.end_date || b.expires_at || '') > (a.end_date || a.expires_at || '') ? b : a,
     );
     add(latest.status === 'active' ? out.pendingSync : out.expired, platformOf(latest));
+    add(out.lapsed, platformOf(latest));
   }
   return out;
 }

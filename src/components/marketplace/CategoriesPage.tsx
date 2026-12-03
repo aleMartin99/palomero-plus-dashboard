@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { App, Button, Card, Form, Input, InputNumber, Modal, Popconfirm, Space, Switch, Table } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
+import PageHeader from '../PageHeader';
 import { adminListCategories, AdminApiError, deleteCategory, upsertCategory } from '../../lib/api';
 import type { CategoryRow } from '../../types';
 
@@ -55,7 +56,13 @@ export default function CategoriesPage() {
   }
 
   return (
-    <Card title={t('nav.categories')} extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => open('new')}>{t('market.categories.new')}</Button>}>
+    <div>
+    <PageHeader
+      title={t('nav.categories')}
+      subtitle={t('market.pages.categories')}
+      extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => open('new')}>{t('market.categories.new')}</Button>}
+    />
+    <Card>
       <Table<CategoryRow>
         rowKey="id"
         loading={loading}
@@ -65,7 +72,6 @@ export default function CategoriesPage() {
           { title: t('market.categories.order'), dataIndex: 'sort_order', width: 80 },
           { title: t('market.categories.nameEs'), dataIndex: 'name_es' },
           { title: t('market.categories.nameEn'), dataIndex: 'name_en' },
-          { title: 'Slug', dataIndex: 'slug' },
           { title: t('market.categories.active'), key: 'active', render: (_, r) => <Switch size="small" checked={r.is_active} onChange={(v) => toggle(r, v)} /> },
           { key: 'actions', render: (_, r) => (
             <Space>
@@ -82,7 +88,7 @@ export default function CategoriesPage() {
         <Form form={form} layout="vertical" requiredMark={false}>
           <Form.Item name="name_es" label={t('market.categories.nameEs')} rules={[{ required: true, whitespace: true, max: 40 }]}><Input maxLength={40} /></Form.Item>
           <Form.Item name="name_en" label={t('market.categories.nameEn')} rules={[{ required: true, whitespace: true, max: 40 }]}><Input maxLength={40} /></Form.Item>
-          <Form.Item name="slug" label="Slug" extra={t('market.categories.slugHelp')}
+          <Form.Item name="slug" label={t('market.categories.slug')} extra={t('market.categories.slugHelp')}
             rules={[{ required: true, pattern: /^[a-z0-9-]{1,40}$/, message: t('market.categories.slugHelp') }]}>
             <Input maxLength={40} disabled={editing !== 'new'} />
           </Form.Item>
@@ -91,5 +97,6 @@ export default function CategoriesPage() {
         </Form>
       </Modal>
     </Card>
+    </div>
   );
 }
