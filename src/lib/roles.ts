@@ -13,7 +13,7 @@ export type Role = 'owner' | 'viewer' | 'merchant';
 export type TabKey =
   | 'overview' | 'users' | 'features' | 'giveaways' | 'contacts' | 'subscriptions' | 'leads'
   | 'merchants' | 'categories' | 'allOrders'
-  | 'myStore' | 'myItems' | 'myOrders';
+  | 'myStore' | 'myItems' | 'myOrders' | 'summary';
 
 export interface Permissions {
   /** Tabs this role may open. */
@@ -44,7 +44,7 @@ export const PERMISSIONS: Record<Role, Permissions> = {
     usesAdminData: true,
   },
   merchant: {
-    tabs: ['myOrders', 'myItems', 'myStore'],
+    tabs: ['summary', 'myOrders', 'myItems', 'myStore'],
     canBanUsers: false,
     canManageContacts: false,
     canSeeUserData: false,

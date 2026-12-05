@@ -62,7 +62,7 @@ export default function OrderDetailDrawer({ order, onClose, onUpdated, readOnly 
 
       {!readOnly && (
         <>
-          <Space wrap style={{ margin: '16px 0' }}>
+          <Space wrap style={{ display: 'flex', margin: '16px 0' }}>
             {nextOrderStatuses(order.status).map((s) => s === 'cancelled' ? (
               <Popconfirm key={s} title={t('market.orders.confirmCancel')} onConfirm={() => apply({ status: s }, s)}>
                 <Button danger loading={busy === s}>{t(`market.orders.to.${s}`)}</Button>
@@ -71,9 +71,11 @@ export default function OrderDetailDrawer({ order, onClose, onUpdated, readOnly 
               <Button key={s} type="primary" loading={busy === s} onClick={() => apply({ status: s }, s)}>{t(`market.orders.to.${s}`)}</Button>
             ))}
           </Space>
-          <Typography.Text strong>{t('market.orders.internalNote')}</Typography.Text>
-          <Input.TextArea rows={3} maxLength={1000} showCount value={note} onChange={(e) => setNote(e.target.value)} style={{ margin: '8px 0' }} />
-          <Button loading={busy === 'note'} onClick={() => apply({ merchant_note: note.trim() || null }, 'note')}>{t('market.save')}</Button>
+          <div style={{ marginTop: 24 }}>
+            <Typography.Text strong style={{ display: 'block' }}>{t('market.orders.internalNote')}</Typography.Text>
+            <Input.TextArea rows={3} maxLength={1000} showCount value={note} onChange={(e) => setNote(e.target.value)} style={{ margin: '8px 0' }} />
+            <Button loading={busy === 'note'} onClick={() => apply({ merchant_note: note.trim() || null }, 'note')}>{t('market.save')}</Button>
+          </div>
         </>
       )}
     </Drawer>

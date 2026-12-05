@@ -5,7 +5,7 @@ import { permissionsFor } from './roles.ts';
 describe('permissionsFor', () => {
   it('gives merchants only their own area and no admin bundle', () => {
     const p = permissionsFor('merchant');
-    assert.deepEqual(p.tabs, ['myOrders', 'myItems', 'myStore']);
+    assert.deepEqual(p.tabs, ['summary', 'myOrders', 'myItems', 'myStore']);
     assert.equal(p.usesAdminData, false);
     assert.equal(p.canSeeUserData, false);
   });

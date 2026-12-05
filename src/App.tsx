@@ -33,6 +33,7 @@ import {
   SolutionOutlined,
   TagsOutlined,
   ProfileOutlined,
+  DashboardOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import OverviewPage from './components/OverviewPage';
@@ -45,6 +46,7 @@ import LeadsPage from './components/LeadsPage';
 import MyStorePage from './components/marketplace/MyStorePage';
 import MyItemsPage from './components/marketplace/MyItemsPage';
 import MyOrdersPage from './components/marketplace/MyOrdersPage';
+import MerchantSummaryPage from './components/marketplace/MerchantSummaryPage';
 import MerchantsPage from './components/marketplace/MerchantsPage';
 import CategoriesPage from './components/marketplace/CategoriesPage';
 import AllOrdersPage from './components/marketplace/AllOrdersPage';
@@ -73,6 +75,7 @@ const MENU_ICONS: Record<TabKey, ReactNode> = {
   merchants: <SolutionOutlined />,
   categories: <TagsOutlined />,
   allOrders: <ProfileOutlined />,
+  summary: <DashboardOutlined />,
   myOrders: <ShoppingCartOutlined />,
   myItems: <AppstoreOutlined />,
   myStore: <ShopOutlined />,
@@ -317,6 +320,7 @@ export default function App() {
             <SubscriptionsPage data={data} />
           )}
           {tab === 'leads' && allowedTabs.includes('leads') && <LeadsPage data={data} loading={loading} />}
+          {tab === 'summary' && allowedTabs.includes('summary') && <MerchantSummaryPage />}
           {tab === 'myOrders' && allowedTabs.includes('myOrders') && <MyOrdersPage />}
           {tab === 'myItems' && allowedTabs.includes('myItems') && <MyItemsPage />}
           {tab === 'myStore' && allowedTabs.includes('myStore') && <MyStorePage />}
