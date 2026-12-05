@@ -359,7 +359,7 @@ export const es = {
       description: 'Descripción',
       photos: 'Fotos',
       photosHelp: 'Hasta 5. La primera es la portada. Hace falta al menos una para publicar.',
-      addPhoto: 'Añadir ({{n}}/{{max}})',
+      addPhoto: 'Añadir', photoCount: '{{n}}/{{max}}',
       moveLeft: 'Mover a la izquierda',
       moveRight: 'Mover a la derecha',
       removePhoto: 'Quitar foto',

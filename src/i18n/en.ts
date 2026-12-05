@@ -361,7 +361,7 @@ export const en: typeof es = {
       description: 'Description',
       photos: 'Photos',
       photosHelp: 'Up to 5. The first one is the cover. At least one is needed to publish.',
-      addPhoto: 'Add ({{n}}/{{max}})',
+      addPhoto: 'Add', photoCount: '{{n}}/{{max}}',
       moveLeft: 'Move left',
       moveRight: 'Move right',
       removePhoto: 'Remove photo',

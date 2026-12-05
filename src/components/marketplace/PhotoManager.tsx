@@ -38,7 +38,7 @@ export default function PhotoManager({ photos, onChange, merchantId, itemId, onU
   }
 
   return (
-    <Space wrap size={12}>
+    <Space wrap size={12} align="start">
       {photos.map((url, i) => (
         <Space key={url} direction="vertical" size={4} align="center">
           <Image src={url} width={96} height={96} style={{ objectFit: 'cover', borderRadius: 8 }} />
@@ -57,8 +57,13 @@ export default function PhotoManager({ photos, onChange, merchantId, itemId, onU
       ))}
       {photos.length < MAX_ITEM_PHOTOS && (
         <Upload accept="image/jpeg,image/png,image/webp" showUploadList={false} beforeUpload={add} disabled={busy}>
-          <Button icon={<PlusOutlined />} loading={busy} style={{ width: 96, height: 96 }}>
-            {t('market.items.addPhoto', { n: photos.length, max: MAX_ITEM_PHOTOS })}
+          <Button
+            loading={busy}
+            style={{ width: 96, height: 96, padding: 4, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, whiteSpace: 'normal' }}
+          >
+            {!busy && <PlusOutlined />}
+            <span>{t('market.items.addPhoto')}</span>
+            <span style={{ fontSize: 12, opacity: 0.65 }}>{t('market.items.photoCount', { n: photos.length, max: MAX_ITEM_PHOTOS })}</span>
           </Button>
         </Upload>
       )}
