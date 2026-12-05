@@ -16,7 +16,7 @@ export const NAV_SECTIONS: NavSection[] = [
   { key: 'analytics', label: 'analytics', tabs: ['features', 'leads'] },
   { key: 'usersSales', label: 'usersSales', tabs: ['users', 'subscriptions', 'giveaways', 'contacts'] },
   { key: 'market', label: 'market', tabs: ['merchants', 'categories', 'allOrders'] },
-  { key: 'merchant', tabs: ['myOrders', 'myItems', 'myStore'] },
+  { key: 'merchant', tabs: ['summary', 'myOrders', 'myItems', 'myStore'] },
 ];
 
 /** The sections a role can open, in order, keeping only its allowed tabs and dropping empty sections. */
