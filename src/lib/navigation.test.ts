@@ -25,6 +25,6 @@ describe('sectionsFor', () => {
   });
   it('keeps the merchant menu flat', () => {
     const s = sectionsFor(PERMISSIONS.merchant.tabs);
-    assert.deepEqual(s, [{ key: 'merchant', tabs: ['myOrders', 'myItems', 'myStore'] }]);
+    assert.deepEqual(s, [{ key: 'merchant', tabs: ['summary', 'myOrders', 'myItems', 'myStore'] }]);
   });
 });
