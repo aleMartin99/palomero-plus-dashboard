@@ -20,6 +20,8 @@ Deno.test("canRunAction: merchants only whoami; viewers never owner actions", ()
   assertEquals(canRunAction("merchant", "listMerchants"), false);
   assertEquals(canRunAction("viewer", "getAll"), true);
   assertEquals(canRunAction("viewer", "grantMerchant"), false);
+  assertEquals(canRunAction("viewer", "inviteMerchant"), false);
+  assertEquals(canRunAction("merchant", "inviteMerchant"), false);
   assertEquals(canRunAction("viewer", "listAllOrders"), false);
   assertEquals(canRunAction("owner", "grantMerchant"), true);
 });

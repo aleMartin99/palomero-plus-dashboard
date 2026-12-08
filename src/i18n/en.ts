@@ -438,6 +438,11 @@ export const en: typeof es = {
       reactivate: 'Reactivate',
       confirmSuspend: 'Suspend this store? Its items will be hidden in the app.',
       confirmReactivate: 'Reactivate this store?',
+      invite: 'Invite merchant',
+      inviteSend: 'Send invite',
+      inviteHelp: 'No app account needed. We create the login if it does not exist and email the panel link.',
+      invited: 'Store activated and invite sent.',
+      invitedNoEmail: 'Store activated, but the email was not sent. Send them the panel link and ask them to use the password link on the sign-in page.',
     },
     categories: {
       slug: 'Internal ID',

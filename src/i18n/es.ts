@@ -436,6 +436,11 @@ export const es = {
       reactivate: 'Reactivar',
       confirmSuspend: '¿Suspender esta tienda? Sus artículos dejarán de verse en la app.',
       confirmReactivate: '¿Reactivar esta tienda?',
+      invite: 'Invitar comerciante',
+      inviteSend: 'Enviar invitación',
+      inviteHelp: 'No necesita cuenta en la app. Si no existe, se crea el acceso y se le envía el enlace del panel.',
+      invited: 'Tienda activada e invitación enviada.',
+      invitedNoEmail: 'Tienda activada, pero el correo no se envió. Envíale el enlace del panel y pídele que use «Crear o restablecer contraseña».',
     },
     categories: {
       slug: 'Identificador interno',
