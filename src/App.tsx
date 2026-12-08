@@ -92,7 +92,7 @@ export default function App() {
   const { data, loading, connection, refresh } = useAdminData(Boolean(role) && permissions.usesAdminData);
 
   const allowedTabs = permissions.tabs;
-  const newOrders = useNewOrdersCount(role, userId, tab);
+  const newOrders = useNewOrdersCount(allowedTabs, userId, tab);
   const newContacts = permissions.canManageContacts
     ? data.contactRequests.filter((c) => (c.status || 'new') === 'new').length
     : 0;

@@ -314,7 +314,7 @@ Deno.serve(async (req: Request) => {
             }
             : undefined,
           panelUrl: Deno.env.get('DASHBOARD_URL'),
-          isPanelEmail: (email) => email in adminRoles,
+          isOwnerEmail: (email) => adminRoles[email] === 'owner',
           log: (message, error) => console.error(message, error),
         });
         return json(result.body, result.status);

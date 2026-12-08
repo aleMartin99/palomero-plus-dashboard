@@ -28,6 +28,7 @@ export const es = {
     myStore: 'Mi tienda',
   },
   navGroups: {
+    myStore: 'Mi tienda',
     analytics: 'Analítica',
     usersSales: 'Usuarios y ventas',
     market: 'Mercado',

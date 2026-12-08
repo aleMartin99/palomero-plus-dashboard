@@ -31,6 +31,7 @@ export const en: typeof es = {
     myStore: 'My store',
   },
   navGroups: {
+    myStore: 'My store',
     analytics: 'Analytics',
     usersSales: 'Users and sales',
     market: 'Market',

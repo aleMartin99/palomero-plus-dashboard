@@ -23,6 +23,10 @@ describe('sectionsFor', () => {
       ['usersSales', ['users', 'giveaways']],
     ]);
   });
+  it('titles the store section when a viewer also has a store', () => {
+    const s = sectionsFor([...PERMISSIONS.viewer.tabs, ...PERMISSIONS.merchant.tabs]);
+    assert.deepEqual(s.at(-1), { key: 'merchant', label: 'myStore', tabs: ['summary', 'myOrders', 'myItems', 'myStore'] });
+  });
   it('keeps the merchant menu flat', () => {
     const s = sectionsFor(PERMISSIONS.merchant.tabs);
     assert.deepEqual(s, [{ key: 'merchant', tabs: ['summary', 'myOrders', 'myItems', 'myStore'] }]);

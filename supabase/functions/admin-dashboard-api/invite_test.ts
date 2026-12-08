@@ -10,7 +10,7 @@ function fake(over: Partial<InviteDeps> = {}) {
     createStore: (id, name) => (calls.push(`createStore ${id} ${name}`), Promise.resolve()),
     sendEmail: (to) => (calls.push(`send ${to}`), Promise.resolve()),
     panelUrl: "https://panel.example",
-    isPanelEmail: () => false,
+    isOwnerEmail: () => false,
     log: () => {},
     ...over,
   };
@@ -34,11 +34,11 @@ Deno.test("inviteMerchant reuses an existing account and only resends for an act
   assertEquals(calls, ["send shop@x.com"]);
 });
 
-Deno.test("inviteMerchant refuses bad input, panel emails and suspended stores", async () => {
+Deno.test("inviteMerchant refuses bad input, owner emails and suspended stores", async () => {
   const { deps, calls } = fake();
   assertEquals((await inviteMerchant({ email: "nope", storeName: "Vet" }, deps)).status, 400);
   assertEquals((await inviteMerchant({ email: "a@x.com", storeName: " " }, deps)).status, 400);
-  assertEquals((await inviteMerchant(input, { ...deps, isPanelEmail: () => true })).status, 409);
+  assertEquals((await inviteMerchant(input, { ...deps, isOwnerEmail: () => true })).status, 409);
   assertEquals(calls, []);
   const suspended = fake({ findUserId: () => Promise.resolve("u1"), merchantStatus: () => Promise.resolve("suspended") });
   assertEquals((await inviteMerchant(input, suspended.deps)).status, 409);

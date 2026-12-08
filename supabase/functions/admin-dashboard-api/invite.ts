@@ -12,7 +12,7 @@ export interface InviteDeps {
   /** Absent when the mail secrets are not set. */
   sendEmail?: (to: string, msg: InviteEmail) => Promise<void>;
   panelUrl?: string;
-  isPanelEmail(email: string): boolean;
+  isOwnerEmail(email: string): boolean;
   log(message: string, error: unknown): void;
 }
 
@@ -46,9 +46,9 @@ export async function inviteMerchant(payload: unknown, deps: InviteDeps): Promis
   if (!storeName || storeName.length > 60) {
     return { status: 400, body: { error: 'Store name must be 1 to 60 characters.' } };
   }
-  // The allowlist wins over the merchants table, so this account would never see the store.
-  if (deps.isPanelEmail(email)) {
-    return { status: 409, body: { error: 'That email is already a panel owner or viewer. Use another one.' } };
+  // Owners never get the store pages; viewers do, next to their own.
+  if (deps.isOwnerEmail(email)) {
+    return { status: 409, body: { error: 'That email is a panel owner. Use another one.' } };
   }
 
   let userId = await deps.findUserId(email);
