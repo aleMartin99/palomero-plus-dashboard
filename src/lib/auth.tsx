@@ -122,7 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email: session?.user?.email ?? null,
       userId: session?.user?.id ?? null,
       role,
-      permissions: permissionsFor(role),
+      permissions: permissionsFor(role, merchantStatus !== null),
       unauthorized,
       loading,
       signIn,

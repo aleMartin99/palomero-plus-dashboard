@@ -56,6 +56,11 @@ export const ROLE_LABELS: Record<Role, string> = { owner: 'Owner', viewer: 'View
 
 const NONE: Permissions = { tabs: [], canBanUsers: false, canManageContacts: false, canSeeUserData: false, usesAdminData: false };
 
-export function permissionsFor(role: Role | null): Permissions {
-  return role ? PERMISSIONS[role] : NONE;
+/** A viewer who also runs a store gets the store pages on top of their own. Owners do not. */
+export function permissionsFor(role: Role | null, hasStore = false): Permissions {
+  if (!role) return NONE;
+  if (role === 'viewer' && hasStore) {
+    return { ...PERMISSIONS.viewer, tabs: [...PERMISSIONS.viewer.tabs, ...PERMISSIONS.merchant.tabs] };
+  }
+  return PERMISSIONS[role];
 }

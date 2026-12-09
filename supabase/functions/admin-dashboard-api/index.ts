@@ -9,6 +9,7 @@
 // email against the ADMIN_ROLES environment secret allowlist.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
+import { inviteMerchant } from './invite.ts';
 import { canRunAction, parseAdminRoles, parseCategoryInput, resolveRole } from './rules.ts';
 
 const corsHeaders = {
@@ -280,6 +281,43 @@ Deno.serve(async (req: Request) => {
         }).select('*').single();
         if (error) throw error;
         return json({ merchant: data });
+      }
+
+      case 'inviteMerchant': {
+        const resendKey = Deno.env.get('RESEND_API_KEY');
+        const from = Deno.env.get('FROM_EMAIL') ?? 'Palomero Plus <support@palomarvikingo.net>';
+        const result = await inviteMerchant(payload, {
+          findUserId: async (email) => (await findAuthUserByEmail(supabaseAdmin, email))?.id ?? null,
+          createUser: async (email) => {
+            const { data, error } = await supabaseAdmin.auth.admin.createUser({ email, email_confirm: true });
+            if (error) throw error;
+            return data.user.id;
+          },
+          merchantStatus: async (userId) => {
+            const { data, error } = await supabaseAdmin.from('merchants').select('status').eq('user_id', userId).maybeSingle();
+            if (error) throw error;
+            return data?.status ?? null;
+          },
+          createStore: async (userId, storeName, email) => {
+            const { error } = await supabaseAdmin.from('merchants')
+              .insert({ user_id: userId, store_name: storeName, notify_email: email });
+            if (error) throw error;
+          },
+          sendEmail: resendKey
+            ? async (to, msg) => {
+              const res = await fetch('https://api.resend.com/emails', {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ from, to: [to], ...msg }),
+              });
+              if (!res.ok) throw new Error(`Resend ${res.status}: ${await res.text()}`);
+            }
+            : undefined,
+          panelUrl: Deno.env.get('DASHBOARD_URL'),
+          isOwnerEmail: (email) => adminRoles[email] === 'owner',
+          log: (message, error) => console.error(message, error),
+        });
+        return json(result.body, result.status);
       }
 
       case 'setMerchantStatus': {

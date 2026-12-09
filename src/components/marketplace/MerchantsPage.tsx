@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, App, Button, Card, Descriptions, Input, Popconfirm, Space, Table, Tag } from 'antd';
+import { Alert, App, Button, Card, Descriptions, Form, Input, Modal, Popconfirm, Space, Table, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import PageHeader from '../PageHeader';
-import { findUserByEmail, grantMerchant, listMerchants, setMerchantStatus, type FoundUser } from '../../lib/api';
+import { findUserByEmail, grantMerchant, inviteMerchant, listMerchants, setMerchantStatus, type FoundUser } from '../../lib/api';
 import type { MerchantRow } from '../../types';
 
 type Row = MerchantRow & { email: string | null };
@@ -16,6 +16,10 @@ export default function MerchantsPage() {
   const [found, setFound] = useState<FoundUser | null>(null);
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviting, setInviting] = useState(false);
+  const [inviteForm] = Form.useForm<{ email: string; storeName: string }>();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -45,6 +49,19 @@ export default function MerchantsPage() {
     finally { setBusy(null); }
   }
 
+  async function invite({ email, storeName }: { email: string; storeName: string }) {
+    setInviting(true);
+    try {
+      const { emailSent } = await inviteMerchant(email.trim(), storeName.trim());
+      if (emailSent) message.success(t('market.merchants.invited'));
+      else message.warning(t('market.merchants.invitedNoEmail'), 10);
+      setInviteOpen(false);
+      inviteForm.resetFields();
+      await load();
+    } catch (e) { message.error(e instanceof Error ? e.message : t('market.saveFailed')); }
+    finally { setInviting(false); }
+  }
+
   async function toggle(r: Row) {
     setBusy(r.user_id);
     try {
@@ -56,7 +73,20 @@ export default function MerchantsPage() {
 
   return (
     <div>
-    <PageHeader title={t('nav.merchants')} subtitle={t('market.pages.merchants')} />
+    <PageHeader title={t('nav.merchants')} subtitle={t('market.pages.merchants')}
+      extra={<Button type="primary" onClick={() => setInviteOpen(true)}>{t('market.merchants.invite')}</Button>} />
+    <Modal open={inviteOpen} title={t('market.merchants.invite')} okText={t('market.merchants.inviteSend')}
+      confirmLoading={inviting} onOk={() => inviteForm.submit()} onCancel={() => setInviteOpen(false)}>
+      <Form form={inviteForm} layout="vertical" onFinish={invite}>
+        <Form.Item name="email" label={t('market.merchants.email')} extra={t('market.merchants.inviteHelp')}
+          rules={[{ required: true, type: 'email', transform: (v?: string) => v?.trim() }]}>
+          <Input type="email" />
+        </Form.Item>
+        <Form.Item name="storeName" label={t('market.store.name')} rules={[{ required: true, whitespace: true }]}>
+          <Input maxLength={60} />
+        </Form.Item>
+      </Form>
+    </Modal>
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
       <Card title={t('market.merchants.grantTitle')}>
         <Input.Search placeholder={t('market.merchants.searchEmail')} enterButton={t('market.merchants.find')}

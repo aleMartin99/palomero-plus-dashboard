@@ -114,6 +114,8 @@ export const listMerchants = () =>
   callFunction<{ merchants: (MerchantRow & { email: string | null })[] }>('listMerchants').then((r) => r.merchants);
 export const grantMerchant = (userId: string) =>
   callFunction<{ merchant: MerchantRow }>('grantMerchant', { userId }).then((r) => r.merchant);
+export const inviteMerchant = (email: string, storeName: string) =>
+  callFunction<{ createdAccount: boolean; emailSent: boolean }>('inviteMerchant', { email, storeName });
 export const setMerchantStatus = (userId: string, status: 'active' | 'suspended') =>
   callFunction<void>('setMerchantStatus', { userId, status });
 export const adminListCategories = () =>

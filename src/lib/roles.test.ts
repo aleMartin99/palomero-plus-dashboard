@@ -3,6 +3,14 @@ import assert from 'node:assert/strict';
 import { permissionsFor } from './roles.ts';
 
 describe('permissionsFor', () => {
+  it('adds the store pages to a viewer who has a store, and to nobody else', () => {
+    const p = permissionsFor('viewer', true);
+    assert.ok(p.tabs.includes('overview') && p.tabs.includes('myOrders') && p.tabs.includes('myStore'));
+    assert.equal(p.canBanUsers, false);
+    assert.ok(!p.tabs.includes('merchants'));
+    assert.ok(!permissionsFor('viewer', false).tabs.includes('myStore'));
+    assert.ok(!permissionsFor('owner', true).tabs.includes('myStore'));
+  });
   it('gives merchants only their own area and no admin bundle', () => {
     const p = permissionsFor('merchant');
     assert.deepEqual(p.tabs, ['summary', 'myOrders', 'myItems', 'myStore']);

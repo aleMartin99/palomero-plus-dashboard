@@ -2,7 +2,8 @@ import type { TabKey } from './roles';
 
 /**
  * Sidebar sections. `label` is an i18n key under `navGroups.*`; a section without one renders
- * its items ungrouped (Resumen on top, and the merchant's own three-item menu).
+ * its items ungrouped (Resumen on top). The store section is only titled when it sits under
+ * other sections; a merchant's own menu stays flat.
  * Which tabs a role sees still comes from roles.ts — sections left empty for a role are dropped.
  */
 export interface NavSection {
@@ -21,7 +22,8 @@ export const NAV_SECTIONS: NavSection[] = [
 
 /** The sections a role can open, in order, keeping only its allowed tabs and dropping empty sections. */
 export function sectionsFor(allowed: readonly TabKey[]): NavSection[] {
-  return NAV_SECTIONS.map((s) => ({ ...s, tabs: s.tabs.filter((k) => allowed.includes(k)) })).filter(
+  const sections = NAV_SECTIONS.map((s) => ({ ...s, tabs: s.tabs.filter((k) => allowed.includes(k)) })).filter(
     (s) => s.tabs.length > 0,
   );
+  return sections.map((s) => (s.key === 'merchant' && sections.length > 1 ? { ...s, label: 'myStore' } : s));
 }
