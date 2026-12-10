@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { APIProvider, Map, Marker, useMapsLibrary } from '@vis.gl/react-google-maps';
 import { Button, Input, Space, type InputRef } from 'antd';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +18,10 @@ interface Props {
   onChange: (patch: PlacePatch | AddressClearPatch) => void;
 }
 
+function setInputText(el: HTMLInputElement, text: string) {
+  if (el.value !== text) el.value = text;
+}
+
 function Search({ value, onChange }: Props) {
   const { t } = useTranslation();
   const places = useMapsLibrary('places');
@@ -35,14 +39,25 @@ function Search({ value, onChange }: Props) {
       const place = ac.getPlace();
       if (place?.geometry) onChangeRef.current(placeToStorePatch(place));
     });
-    return () => listener.remove();
+    const before = new Set(document.querySelectorAll('.pac-container'));
+    return () => {
+      listener.remove();
+      document.querySelectorAll('.pac-container').forEach((n) => { if (!before.has(n)) n.remove(); });
+    };
   }, [places]);
+
+  // Keep the text in sync with the saved/picked address without remounting the input.
+  const address = value.address ?? '';
+  useEffect(() => {
+    const el = inputRef.current?.input;
+    if (el) setInputText(el, address);
+  }, [address]);
 
   return (
     <Input
       ref={inputRef}
-      defaultValue={value.address ?? ''}
-      key={value.address ?? ''}
+      defaultValue={address}
+      onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
       placeholder={t('market.store.addressPlaceholder')}
       disabled={!places}
       maxLength={200}
@@ -52,20 +67,25 @@ function Search({ value, onChange }: Props) {
 
 export default function StoreAddressField({ value, onChange }: Props) {
   const { t } = useTranslation();
+  const [failed, setFailed] = useState(false);
   if (!MAPS_KEY) {
     return <Input disabled value={value.address ?? ''} placeholder={t('market.store.addressNoKey')} />;
   }
+  if (failed) {
+    return <Input disabled value={value.address ?? ''} placeholder={t('market.store.addressLoadError')} />;
+  }
   const hasPin = value.lat != null && value.lng != null;
   return (
-    <APIProvider apiKey={MAPS_KEY} libraries={['places']}>
+    <APIProvider apiKey={MAPS_KEY} libraries={['places']} onError={() => setFailed(true)}>
       <Space direction="vertical" size={8} style={{ width: '100%' }}>
         <Search value={value} onChange={onChange} />
         {hasPin && (
           <>
             <div style={{ height: 240 }}>
               <Map
-                center={{ lat: value.lat!, lng: value.lng! }}
-                zoom={15}
+                key={`${value.lat},${value.lng}`}
+                defaultCenter={{ lat: value.lat!, lng: value.lng! }}
+                defaultZoom={15}
                 gestureHandling="cooperative"
                 disableDefaultUI
               >

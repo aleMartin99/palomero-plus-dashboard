@@ -401,6 +401,8 @@ export const en: typeof es = {
       address: 'Address',
       addressPlaceholder: 'Search for the store address',
       addressNoKey: 'Configure the Google Maps key',
+      addressLoadError: 'Google Maps could not load. Check the key and its restrictions',
+      copyFailed: 'Could not copy the link',
       removeAddress: 'Remove address',
       cityOnly: 'Show city only',
       cityOnlyHelp: 'Buyers will see only the city. The exact address appears in orders with pickup.',

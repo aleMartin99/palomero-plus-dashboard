@@ -130,3 +130,32 @@ export function slugify(name: string): string {
   const slug = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   return slug || 'tienda';
 }
+
+export interface StoreFormValues {
+  store_name?: string;
+  city?: string;
+  contact_type?: StorePatch['contact_type'];
+  contact_value?: string;
+  notify_email?: string;
+  city_only?: boolean;
+  delivery_note?: string;
+}
+
+export function storeFormToPatch(
+  values: StoreFormValues,
+  loc: Pick<StorePatch, 'address' | 'lat' | 'lng' | 'place_id'>,
+): StorePatch {
+  return {
+    store_name: values.store_name?.trim(),
+    city: values.city?.trim() || null,
+    contact_type: values.contact_type ?? null,
+    contact_value: values.contact_value?.trim() || null,
+    notify_email: values.notify_email?.trim() || null,
+    address: loc.address,
+    lat: loc.lat,
+    lng: loc.lng,
+    place_id: loc.place_id,
+    show_exact_address: !values.city_only,
+    delivery_note: values.delivery_note?.trim() || null,
+  };
+}

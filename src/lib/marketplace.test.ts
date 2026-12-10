@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  APP_LINK_HOST, DELIVERY_NOTE_MAX, clearAddressPatch, mergePlacePatch, slugify, itemShareUrl, orderMethodSummary, placeToStorePatch, storeShareUrl,
+  APP_LINK_HOST, DELIVERY_NOTE_MAX, clearAddressPatch, storeFormToPatch, mergePlacePatch, slugify, itemShareUrl, orderMethodSummary, placeToStorePatch, storeShareUrl,
   countByStatus, formatUsd, imageExtension, itemPhotoPath, logoPath, movePhoto, nextOrderStatuses,
   storagePathFromPublicUrl, validateItemDraft, videoExtension, type ItemDraft,
 } from './marketplace.ts';
@@ -135,4 +135,20 @@ describe('clearAddressPatch', () => {
 describe('slugify', () => {
   it('lowercases, strips accents and symbols', () => assert.equal(slugify('  Palomar Ñandú & Co.! '), 'palomar-nandu-co'));
   it('falls back when empty', () => assert.equal(slugify('!!!'), 'tienda'));
+});
+
+describe('storeFormToPatch', () => {
+  const loc = { address: 'A', lat: 1, lng: 2, place_id: 'p' };
+  it('inverts the city-only switch into show_exact_address', () => {
+    assert.equal(storeFormToPatch({ city_only: true }, loc).show_exact_address, false);
+    assert.equal(storeFormToPatch({ city_only: false }, loc).show_exact_address, true);
+    assert.equal(storeFormToPatch({}, loc).show_exact_address, true);
+  });
+  it('trims, nulls blanks and carries the location', () => {
+    const p = storeFormToPatch({ store_name: ' Shop ', city: '  ', delivery_note: ' hi ' }, loc);
+    assert.equal(p.store_name, 'Shop');
+    assert.equal(p.city, null);
+    assert.equal(p.delivery_note, 'hi');
+    assert.equal(p.lat, 1);
+  });
 });

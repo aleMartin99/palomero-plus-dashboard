@@ -22,7 +22,7 @@ export default function StoreShareCard({ merchantId, storeName }: Props) {
       await navigator.clipboard.writeText(url);
       message.success(t('market.store.linkCopied'));
     } catch {
-      message.error(t('market.saveFailed'));
+      message.error(t('market.store.copyFailed'));
     }
   }
 
@@ -47,7 +47,9 @@ export default function StoreShareCard({ merchantId, storeName }: Props) {
         size -= 2;
         ctx.font = `600 ${size}px sans-serif`;
       }
-      ctx.fillText(storeName, QR_SIZE / 2, QR_SIZE + LABEL_HEIGHT / 2 - 8);
+      let label = storeName;
+      while (label.length > 1 && ctx.measureText(label).width > QR_SIZE - 32) label = label.slice(0, -2).trimEnd() + '…';
+      ctx.fillText(label, QR_SIZE / 2, QR_SIZE + LABEL_HEIGHT / 2 - 8);
       const a = document.createElement('a');
       a.href = out.toDataURL('image/png');
       a.download = `${slugify(storeName)}-qr.png`;

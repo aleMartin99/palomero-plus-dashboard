@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../lib/auth';
 import PageHeader from '../PageHeader';
 import { getMyMerchant, removeImages, updateMyStore, uploadImage } from '../../lib/merchantApi';
-import { DELIVERY_NOTE_MAX, logoPath, mergePlacePatch, type AddressClearPatch, type PlacePatch } from '../../lib/marketplace';
+import { DELIVERY_NOTE_MAX, logoPath, mergePlacePatch, storeFormToPatch, type StoreFormValues, type AddressClearPatch, type PlacePatch } from '../../lib/marketplace';
 import StoreAddressField, { type AddressValue } from './StoreAddressField';
 import StoreShareCard from './StoreShareCard';
 import { CONTACT_TYPES, type MerchantRow } from '../../types';
@@ -54,23 +54,11 @@ export default function MyStorePage() {
     return false; // we upload ourselves
   }
 
-  async function onFinish(values: Partial<MerchantRow> & { city_only?: boolean }) {
+  async function onFinish(values: StoreFormValues) {
     if (!userId) return;
     setSaving(true);
     try {
-      const next = await updateMyStore(userId, {
-        store_name: values.store_name?.trim(),
-        city: values.city?.trim() || null,
-        contact_type: values.contact_type ?? null,
-        contact_value: values.contact_value?.trim() || null,
-        notify_email: values.notify_email?.trim() || null,
-        address: loc.address,
-        lat: loc.lat,
-        lng: loc.lng,
-        place_id: loc.place_id,
-        show_exact_address: !values.city_only,
-        delivery_note: values.delivery_note?.trim() || null,
-      });
+      const next = await updateMyStore(userId, storeFormToPatch(values, loc));
       setMerchant(next);
       applyMerchant(next);
       message.success(t('market.saved'));

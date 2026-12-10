@@ -399,6 +399,8 @@ export const es = {
       address: 'Dirección',
       addressPlaceholder: 'Busca la dirección de la tienda',
       addressNoKey: 'Configura la clave de Google Maps',
+      addressLoadError: 'No se pudo cargar Google Maps. Revisa la clave y sus restricciones',
+      copyFailed: 'No se pudo copiar el enlace',
       removeAddress: 'Quitar dirección',
       cityOnly: 'Mostrar solo la ciudad',
       cityOnlyHelp: 'Los compradores verán solo la ciudad. La dirección exacta aparece en los pedidos con recogida.',
