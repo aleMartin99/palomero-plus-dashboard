@@ -110,10 +110,10 @@ export default function MyItemsPage() {
             <Dropdown menu={{ items: [
               { key: 'edit', label: t('market.items.edit'), disabled: suspended, onClick: () => open(it) },
               { key: 'link', label: t('market.items.copyLink'), onClick: () => copyLink(it) },
-              ...(it.status !== 'published' ? [{ key: 'pub', label: t('market.items.publish'), disabled: it.photos.length === 0,
+              ...(it.status !== 'published' ? [{ key: 'pub', label: t('market.items.publish'), disabled: suspended || it.photos.length === 0,
                 onClick: () => patch(it, { status: 'published' }) }] : []),
-              ...(it.status === 'published' ? [{ key: 'draft', label: t('market.items.unpublish'), onClick: () => patch(it, { status: 'draft' }) }] : []),
-              ...(it.status !== 'archived' ? [{ key: 'arch', danger: true, label: t('market.items.archive'), onClick: () => patch(it, { status: 'archived' }) }] : []),
+              ...(it.status === 'published' ? [{ key: 'draft', label: t('market.items.unpublish'), disabled: suspended, onClick: () => patch(it, { status: 'draft' }) }] : []),
+              ...(it.status !== 'archived' ? [{ key: 'arch', danger: true, label: t('market.items.archive'), disabled: suspended, onClick: () => patch(it, { status: 'archived' }) }] : []),
             ] }}>
               <Button type="text" icon={<MoreOutlined />} />
             </Dropdown>
