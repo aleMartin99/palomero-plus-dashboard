@@ -114,3 +114,19 @@ export function placeToStorePatch(place: PlaceLike): Pick<StorePatch, 'address' 
     city: find('locality') ?? find('postal_town') ?? find('administrative_area_level_2') ?? null,
   };
 }
+
+export type PlacePatch = ReturnType<typeof placeToStorePatch>;
+export type AddressClearPatch = Pick<StorePatch, 'address' | 'lat' | 'lng' | 'place_id'>;
+
+/** A picked place without a city component must not erase the city already saved. */
+export function mergePlacePatch(current: { city: string | null }, patch: PlacePatch): PlacePatch {
+  return { ...patch, city: patch.city ?? current.city };
+}
+
+/** "Quitar dirección" clears the location but keeps the city. */
+export const clearAddressPatch = (): AddressClearPatch => ({ address: null, lat: null, lng: null, place_id: null });
+
+export function slugify(name: string): string {
+  const slug = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return slug || 'tienda';
+}

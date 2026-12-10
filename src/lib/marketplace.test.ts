@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  APP_LINK_HOST, DELIVERY_NOTE_MAX, itemShareUrl, orderMethodSummary, placeToStorePatch, storeShareUrl,
+  APP_LINK_HOST, DELIVERY_NOTE_MAX, clearAddressPatch, mergePlacePatch, slugify, itemShareUrl, orderMethodSummary, placeToStorePatch, storeShareUrl,
   countByStatus, formatUsd, imageExtension, itemPhotoPath, logoPath, movePhoto, nextOrderStatuses,
   storagePathFromPublicUrl, validateItemDraft, videoExtension, type ItemDraft,
 } from './marketplace.ts';
@@ -114,4 +114,25 @@ describe('placeToStorePatch', () => {
     assert.equal(out.address?.length, 200);
     assert.equal(DELIVERY_NOTE_MAX, 200);
   });
+});
+
+describe('mergePlacePatch', () => {
+  const base = { address: 'A', lat: 1, lng: 2, place_id: 'p' };
+  it('keeps the existing city when the place has none', () => {
+    assert.equal(mergePlacePatch({ city: 'Tampa' }, { ...base, city: null }).city, 'Tampa');
+  });
+  it('uses the picked city when present', () => {
+    assert.equal(mergePlacePatch({ city: 'Tampa' }, { ...base, city: 'Miami' }).city, 'Miami');
+  });
+});
+
+describe('clearAddressPatch', () => {
+  it('clears the location fields and does not touch city', () => {
+    assert.deepEqual(clearAddressPatch(), { address: null, lat: null, lng: null, place_id: null });
+  });
+});
+
+describe('slugify', () => {
+  it('lowercases, strips accents and symbols', () => assert.equal(slugify('  Palomar Ñandú & Co.! '), 'palomar-nandu-co'));
+  it('falls back when empty', () => assert.equal(slugify('!!!'), 'tienda'));
 });
