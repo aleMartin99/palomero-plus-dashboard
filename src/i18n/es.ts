@@ -355,7 +355,7 @@ export const es = {
       filterActive: 'Borradores y publicados',
       empty: 'Aún no tienes artículos. Crea el primero.',
       fulfillment: 'Entrega',
-      fulfillmentOptions: { delivery: 'Envío a domicilio', pickup: 'Recoger en tienda', both: 'Ambos' },
+      fulfillmentOptions: { delivery: 'Envío a domicilio', pickup: 'Recogida en tienda', both: 'Ambos' },
       copyLink: 'Copiar enlace',
       linkCopied: 'Enlace copiado',
       copyFailed: 'No se pudo copiar el enlace',
