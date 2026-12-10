@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, App, Button, Drawer, Form, Input, InputNumber, Radio, Select, Space, Switch } from 'antd';
+import { Alert, App, Button, Drawer, Form, Input, InputNumber, Radio, Segmented, Select, Space, Switch } from 'antd';
 import { useTranslation } from 'react-i18next';
 import PhotoManager from './PhotoManager';
 import ItemVideoField, { type ItemVideo } from './ItemVideoField';
 import { ITEM_DESCRIPTION_MAX, ITEM_TITLE_MAX, validateItemDraft, type ItemDraft } from '../../lib/marketplace';
 import { createItem, deleteItemVideo, removeImages, updateItem } from '../../lib/merchantApi';
-import type { CategoryRow, ItemRow, ItemStatus } from '../../types';
+import type { CategoryRow, ItemFulfillment, ItemRow, ItemStatus } from '../../types';
 
 interface Props {
   open: boolean;
@@ -47,6 +47,7 @@ export default function ItemFormDrawer({ open, merchantId, item, categories, onC
       price_usd: item ? Number(item.price_usd) : null,
       is_available: item?.is_available ?? true,
       status: item?.status ?? 'draft',
+      fulfillment: item?.fulfillment ?? 'both',
     });
   }, [open, item, form]);
 
@@ -88,6 +89,7 @@ export default function ItemFormDrawer({ open, merchantId, item, categories, onC
         description: draft.description.trim() || null, price_usd: Math.round(draft.priceUsd! * 100) / 100,
         is_available: draft.isAvailable, photos, status: draft.status,
         video_url: video.url, video_thumb_url: video.thumbUrl, video_key: video.key,
+        fulfillment: (v.fulfillment ?? 'both') as ItemFulfillment,
       };
       const saved = item ? await updateItem(item.id, row) : await createItem(row);
       // Only after a successful save: drop media the merchant removed or replaced.
@@ -140,6 +142,9 @@ export default function ItemFormDrawer({ open, merchantId, item, categories, onC
         </Form.Item>
         <Form.Item label={t('market.items.video')} extra={t('market.items.videoHelp')}>
           <ItemVideoField value={video} onChange={setVideo} itemId={itemId} onUploaded={(k) => uploadedVideoKeys.current.push(k)} onBusyChange={trackBusy} />
+        </Form.Item>
+        <Form.Item name="fulfillment" label={t('market.items.fulfillment')}>
+          <Segmented options={(['delivery', 'pickup', 'both'] as const).map((f) => ({ value: f, label: t(`market.items.fulfillmentOptions.${f}`) }))} />
         </Form.Item>
         <Form.Item name="is_available" label={t('market.items.available')} valuePropName="checked">
           <Switch />

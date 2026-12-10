@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { App, Button, Descriptions, Drawer, Input, Popconfirm, Space, Typography } from 'antd';
+import { App, Button, Descriptions, Drawer, Input, Popconfirm, Space, Tag, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import OrderLinesTable from './OrderLinesTable';
 import OrderStatusTag from './OrderStatusTag';
 import { contactLink } from '../../lib/leads';
-import { formatUsd, nextOrderStatuses } from '../../lib/marketplace';
+import { formatUsd, nextOrderStatuses, orderMethodSummary } from '../../lib/marketplace';
 import { updateOrder } from '../../lib/merchantApi';
 import type { OrderStatus, OrderWithLines } from '../../types';
 
@@ -26,6 +26,7 @@ export default function OrderDetailDrawer({ order, onClose, onUpdated, readOnly 
   useEffect(() => { setNote(order?.merchant_note ?? ''); }, [order]);
   if (!order) return null;
 
+  const method = orderMethodSummary(order.marketplace_order_items);
   const link = contactLink(order.buyer_contact_type, order.buyer_contact_value);
 
   async function apply(patch: { status?: OrderStatus; merchant_note?: string | null }, key: string) {
@@ -42,7 +43,7 @@ export default function OrderDetailDrawer({ order, onClose, onUpdated, readOnly 
   }
 
   return (
-    <Drawer open size={600} onClose={onClose} title={<Space>{t('market.orders.order')} <OrderStatusTag status={order.status} /></Space>}>
+    <Drawer open size={600} onClose={onClose} title={<Space>{t('market.orders.order')} <OrderStatusTag status={order.status} />{method && <Tag>{t(`market.orders.methodTag.${method}`)}</Tag>}</Space>}>
       <Descriptions column={1} size="small" bordered style={{ marginBottom: 16 }}>
         {order.store_name && <Descriptions.Item label={t('market.orders.store')}>{order.store_name}</Descriptions.Item>}
         <Descriptions.Item label={t('market.orders.date')}>{dayjs(order.created_at).format('DD/MM/YYYY HH:mm')}</Descriptions.Item>
@@ -51,6 +52,7 @@ export default function OrderDetailDrawer({ order, onClose, onUpdated, readOnly 
           {link ? <a href={link} target="_blank" rel="noopener noreferrer">{order.buyer_contact_value}</a> : order.buyer_contact_value}
         </Descriptions.Item>
         {order.buyer_city && <Descriptions.Item label={t('market.store.city')}>{order.buyer_city}</Descriptions.Item>}
+        {order.pickup_address_snapshot && <Descriptions.Item label={t('market.orders.pickupAddress')}>{order.pickup_address_snapshot}</Descriptions.Item>}
         {order.note && <Descriptions.Item label={t('market.orders.buyerNote')}>{order.note}</Descriptions.Item>}
         {order.cancelled_by && <Descriptions.Item label={t('market.orders.cancelledBy')}>{t(`market.orders.by.${order.cancelled_by}`)}</Descriptions.Item>}
       </Descriptions>
