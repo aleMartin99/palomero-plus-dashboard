@@ -3,6 +3,8 @@ export type ContactType = (typeof CONTACT_TYPES)[number];
 
 export type MerchantStatus = 'active' | 'suspended';
 export type ItemStatus = 'draft' | 'published' | 'archived';
+export type ItemFulfillment = 'delivery' | 'pickup' | 'both';
+export type LineFulfillment = 'delivery' | 'pickup';
 export type OrderStatus = 'new' | 'contacted' | 'completed' | 'cancelled';
 
 export interface MerchantRow {
@@ -13,6 +15,12 @@ export interface MerchantRow {
   contact_type: ContactType | null;
   contact_value: string | null;
   notify_email: string | null;
+  address: string | null;
+  lat: number | null;
+  lng: number | null;
+  place_id: string | null;
+  show_exact_address: boolean;
+  delivery_note: string | null;
   status: MerchantStatus;
   created_at: string;
   approved_at: string;
@@ -39,6 +47,7 @@ export interface ItemRow {
   video_url: string | null;
   video_thumb_url: string | null;
   video_key: string | null;
+  fulfillment: ItemFulfillment;
   status: ItemStatus;
   created_at: string;
   updated_at: string;
@@ -52,6 +61,7 @@ export interface OrderItemRow {
   unit_price_usd_snapshot: number | string;
   photo_snapshot: string | null;
   quantity: number;
+  fulfillment: LineFulfillment | null;
 }
 
 export interface OrderRow {
@@ -67,6 +77,7 @@ export interface OrderRow {
   merchant_note: string | null;
   total_usd: number | string;
   cancelled_by: 'buyer' | 'merchant' | null;
+  pickup_address_snapshot: string | null;
   created_at: string;
   updated_at: string;
 }

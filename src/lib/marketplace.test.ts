@@ -2,6 +2,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  APP_LINK_HOST, DELIVERY_NOTE_MAX, itemShareUrl, orderMethodSummary, placeToStorePatch, storeShareUrl,
   countByStatus, formatUsd, imageExtension, itemPhotoPath, logoPath, movePhoto, nextOrderStatuses,
   storagePathFromPublicUrl, validateItemDraft, videoExtension, type ItemDraft,
 } from './marketplace.ts';
@@ -67,5 +68,50 @@ describe('orders', () => {
   it('formats USD', () => {
     assert.equal(formatUsd('12.5'), '$12.50');
     assert.equal(formatUsd(1234), '$1,234.00');
+  });
+});
+
+describe('share urls', () => {
+  it('builds store and item links on the app host', () => {
+    assert.equal(APP_LINK_HOST, 'https://palomero-plus.web.app');
+    assert.equal(storeShareUrl('m1'), 'https://palomero-plus.web.app/marketplace/stores/m1');
+    assert.equal(itemShareUrl('i1'), 'https://palomero-plus.web.app/marketplace/items/i1');
+  });
+});
+
+describe('orderMethodSummary', () => {
+  it('summarizes the fulfillment of the lines', () => {
+    assert.equal(orderMethodSummary([{ fulfillment: 'pickup' }, { fulfillment: 'pickup' }]), 'pickup');
+    assert.equal(orderMethodSummary([{ fulfillment: 'delivery' }]), 'delivery');
+    assert.equal(orderMethodSummary([{ fulfillment: 'pickup' }, { fulfillment: 'delivery' }]), 'mixed');
+    assert.equal(orderMethodSummary([{ fulfillment: null }, { fulfillment: null }]), null);
+    assert.equal(orderMethodSummary([]), null);
+  });
+});
+
+describe('placeToStorePatch', () => {
+  const miami = {
+    formatted_address: '123 Biscayne Blvd, Miami, FL 33132, USA',
+    geometry: { location: { lat: () => 25.77, lng: () => -80.19 } },
+    place_id: 'abc',
+    address_components: [
+      { long_name: 'Miami-Dade County', types: ['administrative_area_level_2', 'political'] },
+      { long_name: 'Miami', types: ['locality', 'political'] },
+    ],
+  };
+  it('extracts address, coordinates, place id and locality', () => {
+    assert.deepEqual(placeToStorePatch(miami), {
+      address: '123 Biscayne Blvd, Miami, FL 33132, USA', lat: 25.77, lng: -80.19, place_id: 'abc', city: 'Miami',
+    });
+  });
+  it('falls back to postal_town then administrative_area_level_2', () => {
+    const comps = (types: string[]) => ({ address_components: [{ long_name: 'X', types }] });
+    assert.equal(placeToStorePatch(comps(['postal_town'])).city, 'X');
+    assert.equal(placeToStorePatch(comps(['administrative_area_level_2'])).city, 'X');
+  });
+  it('truncates long addresses', () => {
+    const out = placeToStorePatch({ formatted_address: 'a'.repeat(300) });
+    assert.equal(out.address?.length, 200);
+    assert.equal(DELIVERY_NOTE_MAX, 200);
   });
 });

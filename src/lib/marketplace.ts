@@ -1,9 +1,12 @@
 import type { ItemStatus, OrderStatus } from '../types';
+import type { StorePatch } from './merchantApi';
 
 export const MAX_ITEM_PHOTOS = 5;
 export const MAX_ITEM_VIDEO_BYTES = 52428800;
 export const ITEM_TITLE_MAX = 80;
 export const ITEM_DESCRIPTION_MAX = 1000;
+export const DELIVERY_NOTE_MAX = 200;
+export const ADDRESS_MAX = 200;
 export const MARKETPLACE_BUCKET = 'marketplace-items';
 
 export type ItemDraftError =
@@ -80,3 +83,34 @@ export function countByStatus(orders: { status: OrderStatus }[]): Record<OrderSt
 
 const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 export const formatUsd = (v: number | string) => USD.format(Number(v));
+
+export const APP_LINK_HOST = 'https://palomero-plus.web.app';
+export const storeShareUrl = (merchantId: string) => `${APP_LINK_HOST}/marketplace/stores/${merchantId}`;
+export const itemShareUrl = (itemId: string) => `${APP_LINK_HOST}/marketplace/items/${itemId}`;
+
+export function orderMethodSummary(lines: { fulfillment: string | null }[]): 'pickup' | 'delivery' | 'mixed' | null {
+  const kinds = new Set(lines.map((l) => l.fulfillment).filter((f) => f === 'pickup' || f === 'delivery'));
+  if (kinds.size === 0) return null;
+  if (kinds.size > 1) return 'mixed';
+  return kinds.has('pickup') ? 'pickup' : 'delivery';
+}
+
+interface PlaceLike {
+  formatted_address?: string;
+  geometry?: { location?: { lat(): number; lng(): number } };
+  place_id?: string;
+  address_components?: { long_name: string; types: string[] }[];
+}
+
+export function placeToStorePatch(place: PlaceLike): Pick<StorePatch, 'address' | 'lat' | 'lng' | 'place_id' | 'city'> {
+  const comps = place.address_components ?? [];
+  const find = (type: string) => comps.find((c) => c.types.includes(type))?.long_name;
+  const loc = place.geometry?.location;
+  return {
+    address: place.formatted_address?.slice(0, ADDRESS_MAX) ?? null,
+    lat: loc ? loc.lat() : null,
+    lng: loc ? loc.lng() : null,
+    place_id: place.place_id ?? null,
+    city: find('locality') ?? find('postal_town') ?? find('administrative_area_level_2') ?? null,
+  };
+}
