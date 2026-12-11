@@ -488,6 +488,13 @@ export const en: typeof es = {
   feedback: {
     storeSaved: 'Store saved',
     logoUpdated: 'Logo updated',
+    itemCreated: 'Item created',
+    itemSaved: 'Item saved',
+    photoUploaded: 'Photo uploaded',
+    videoUploaded: 'Video uploaded',
+    itemPublished: 'Item published',
+    itemUnpublished: 'Item moved to draft',
+    itemArchived: 'Item archived',
     savedCheck: '✓ Saved',
     unsavedTitle: 'You have unsaved changes',
     unsavedBody: "If you leave now they'll be lost.",

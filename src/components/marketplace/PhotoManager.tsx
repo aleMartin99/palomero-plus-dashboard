@@ -1,9 +1,10 @@
-import { App, Button, Image, Space, Tooltip, Upload } from 'antd';
+import { Button, Image, Space, Tooltip, Upload } from 'antd';
 import { ArrowLeftOutlined, ArrowRightOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { itemPhotoPath, MAX_ITEM_PHOTOS, movePhoto } from '../../lib/marketplace';
 import { uploadImage } from '../../lib/merchantApi';
+import { useFeedback } from '../../hooks/useFeedback';
 
 interface Props {
   photos: string[];
@@ -17,7 +18,7 @@ interface Props {
 
 export default function PhotoManager({ photos, onChange, merchantId, itemId, onUploaded, onBusyChange }: Props) {
   const { t } = useTranslation();
-  const { message } = App.useApp();
+  const { success, error } = useFeedback();
   const [busy, setBusy] = useState(false);
 
   async function add(file: File) {
@@ -28,8 +29,9 @@ export default function PhotoManager({ photos, onChange, merchantId, itemId, onU
       const url = await uploadImage(itemPhotoPath(merchantId, itemId, file.name, Date.now()), file);
       onUploaded(url);
       onChange((prev) => [...prev, url]);
+      success('feedback.photoUploaded');
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('market.saveFailed'));
+      error(e);
     } finally {
       setBusy(false);
       onBusyChange?.(false);

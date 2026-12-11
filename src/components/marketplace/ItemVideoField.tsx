@@ -3,6 +3,7 @@ import { App, Button, Progress, Space, Upload } from 'antd';
 import { DeleteOutlined, VideoCameraAddOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { MAX_ITEM_VIDEO_BYTES, videoExtension } from '../../lib/marketplace';
+import { useFeedback } from '../../hooks/useFeedback';
 import { putSigned, requestItemVideoUpload } from '../../lib/merchantApi';
 import { captureVideoThumbnail } from '../../lib/videoThumb';
 
@@ -19,13 +20,14 @@ interface Props {
 
 export default function ItemVideoField({ value, onChange, itemId, onUploaded, onBusyChange }: Props) {
   const { t } = useTranslation();
-  const { message } = App.useApp();
+  const { notification } = App.useApp();
+  const { success, error } = useFeedback();
   const [stage, setStage] = useState<'idle' | 'uploading'>('idle');
 
   async function pick(file: File) {
     const ext = videoExtension(file);
-    if (!ext) { message.error(t('market.items.videoType')); return false; }
-    if (file.size > MAX_ITEM_VIDEO_BYTES) { message.error(t('market.items.videoTooBig')); return false; }
+    if (!ext) { notification.error({ title: t('market.items.videoType'), placement: 'topRight', duration: 0 }); return false; }
+    if (file.size > MAX_ITEM_VIDEO_BYTES) { notification.error({ title: t('market.items.videoTooBig'), placement: 'topRight', duration: 0 }); return false; }
     setStage('uploading');
     onBusyChange?.(true);
     try {
@@ -35,8 +37,9 @@ export default function ItemVideoField({ value, onChange, itemId, onUploaded, on
       onUploaded(ticket.videoKey); // tracked before the thumbnail so a later failure still gets cleaned up
       if (thumb && ticket.thumbnailUploadUrl) await putSigned(ticket.thumbnailUploadUrl, thumb, 'image/jpeg');
       onChange({ url: ticket.videoPublicUrl, thumbUrl: ticket.thumbnailPublicUrl, key: ticket.videoKey });
+      success('feedback.videoUploaded');
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('market.saveFailed'));
+      error(e);
     } finally {
       setStage('idle');
       onBusyChange?.(false);

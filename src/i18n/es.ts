@@ -486,6 +486,13 @@ export const es = {
   feedback: {
     storeSaved: 'Tienda guardada',
     logoUpdated: 'Logo actualizado',
+    itemCreated: 'Artículo creado',
+    itemSaved: 'Artículo guardado',
+    photoUploaded: 'Foto subida',
+    videoUploaded: 'Vídeo subido',
+    itemPublished: 'Artículo publicado',
+    itemUnpublished: 'Artículo pasado a borrador',
+    itemArchived: 'Artículo archivado',
     savedCheck: '✓ Guardado',
     unsavedTitle: 'Tienes cambios sin guardar',
     unsavedBody: 'Si sales ahora se perderán.',
