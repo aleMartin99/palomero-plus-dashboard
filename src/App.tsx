@@ -58,10 +58,11 @@ import { type TabKey } from './lib/roles';
 import { sectionsFor } from './lib/navigation';
 import { useNewOrdersCount } from './hooks/useNewOrdersCount';
 import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, setLanguage } from './i18n';
+import { BrandLogo } from './components/BrandLogo';
 import { appColors } from './theme/tokens';
 
 const { Header, Sider, Content } = Layout;
-const { Title, Text } = Typography;
+const { Text } = Typography;
 const { useBreakpoint } = Grid;
 
 const MENU_ICONS: Record<TabKey, ReactNode> = {
@@ -140,12 +141,7 @@ export default function App() {
 
   const brandHeader = (
     <div style={{ padding: '20px 16px', borderBottom: `1px solid ${appColors.border}` }}>
-      <Title level={4} style={{ margin: 0, color: appColors.primary }}>
-        {t('app.name')}
-      </Title>
-      <Text type="secondary" style={{ fontSize: 12 }}>
-        {t('app.subtitle')}
-      </Text>
+      <BrandLogo />
     </div>
   );
 
@@ -221,21 +217,7 @@ export default function App() {
                 aria-label="Menu"
               />
             )}
-            {isMobile && (
-              <Title
-                level={4}
-                style={{
-                  margin: 0,
-                  color: appColors.primary,
-                  fontSize: 16,
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                }}
-              >
-                {t('app.name')}
-              </Title>
-            )}
+            {isMobile && <BrandLogo size={32} nameSize={15} />}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 10 : 16, flexShrink: 0 }}>

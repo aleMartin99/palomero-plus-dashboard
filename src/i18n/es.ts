@@ -2,6 +2,7 @@ export const es = {
   app: {
     name: 'Palomero Plus',
     subtitle: 'Panel de administración',
+    badge: 'ADMIN',
     signOut: 'Cerrar sesión',
     refresh: 'Actualizar datos',
     language: 'Idioma',
