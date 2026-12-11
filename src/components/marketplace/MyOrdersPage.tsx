@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { App, Badge, Button, Card, DatePicker, Select, Space, Table } from 'antd';
+import { Badge, Button, Card, DatePicker, Select, Space, Table } from 'antd';
 import { ReloadOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import dayjs, { type Dayjs } from 'dayjs';
 import PageHeader from '../PageHeader';
+import { useFeedback } from '../../hooks/useFeedback';
 import OrderDetailDrawer from './OrderDetailDrawer';
 import OrderStatusTag from './OrderStatusTag';
 import { useAuth } from '../../lib/auth';
@@ -13,7 +14,7 @@ import type { OrderStatus, OrderWithLines } from '../../types';
 
 export default function MyOrdersPage() {
   const { t } = useTranslation();
-  const { message } = App.useApp();
+  const { error } = useFeedback();
   const { userId } = useAuth();
   const [orders, setOrders] = useState<OrderWithLines[]>([]);
   const [loading, setLoading] = useState(true);
@@ -27,11 +28,11 @@ export default function MyOrdersPage() {
     try {
       setOrders(await listMyOrders(userId));
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('errors.loadFailed'));
+      error(e, { kind: 'load' });
     } finally {
       setLoading(false);
     }
-  }, [userId, message, t]);
+  }, [userId, error]);
 
   useEffect(() => { load(); }, [load]);
 

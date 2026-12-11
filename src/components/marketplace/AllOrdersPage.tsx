@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { App, Button, Card, Select, Space, Table } from 'antd';
+import { Button, Card, Select, Space, Table } from 'antd';
 import { ReloadOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import PageHeader from '../PageHeader';
+import { useFeedback } from '../../hooks/useFeedback';
 import OrderDetailDrawer from './OrderDetailDrawer';
 import OrderStatusTag from './OrderStatusTag';
 import { listAllOrders } from '../../lib/api';
@@ -12,7 +13,7 @@ import type { OrderStatus, OrderWithLines } from '../../types';
 
 export default function AllOrdersPage() {
   const { t } = useTranslation();
-  const { message } = App.useApp();
+  const { error } = useFeedback();
   const [orders, setOrders] = useState<OrderWithLines[]>([]);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState<OrderStatus | 'all'>('all');
@@ -21,9 +22,9 @@ export default function AllOrdersPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try { setOrders(await listAllOrders()); }
-    catch (e) { message.error(e instanceof Error ? e.message : t('errors.loadFailed')); }
+    catch (e) { error(e, { kind: 'load' }); }
     finally { setLoading(false); }
-  }, [message, t]);
+  }, [error]);
 
   useEffect(() => { load(); }, [load]);
 

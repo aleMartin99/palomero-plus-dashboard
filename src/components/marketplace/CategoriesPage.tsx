@@ -1,58 +1,82 @@
-import { useCallback, useEffect, useState } from 'react';
-import { App, Button, Card, Form, Input, InputNumber, Modal, Popconfirm, Space, Switch, Table } from 'antd';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Button, Card, Form, Input, InputNumber, Modal, Space, Switch, Table } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import PageHeader from '../PageHeader';
-import { adminListCategories, AdminApiError, deleteCategory, upsertCategory } from '../../lib/api';
+import { adminListCategories, deleteCategory, upsertCategory } from '../../lib/api';
+import { useFeedback } from '../../hooks/useFeedback';
+import { useDirtyForm } from '../../hooks/useDirtyForm';
 import type { CategoryRow } from '../../types';
 
 export default function CategoriesPage() {
   const { t } = useTranslation();
-  const { message } = App.useApp();
+  const { success, error, confirmDanger, confirmDiscard } = useFeedback();
   const [form] = Form.useForm();
   const [rows, setRows] = useState<CategoryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<CategoryRow | 'new' | null>(null);
   const [saving, setSaving] = useState(false);
+  const submittingRef = useRef(false);
+  const { dirty, markSaved } = useDirtyForm(form, undefined, { active: editing !== null });
 
   const load = useCallback(async () => {
     setLoading(true);
     try { setRows(await adminListCategories()); }
-    catch (e) { message.error(e instanceof Error ? e.message : t('errors.loadFailed')); }
+    catch (e) { error(e, { kind: 'load' }); }
     finally { setLoading(false); }
-  }, [message, t]);
+  }, [error]);
 
   useEffect(() => { load(); }, [load]);
 
   function open(row: CategoryRow | 'new') {
-    setEditing(row);
-    form.setFieldsValue(row === 'new'
+    const values = row === 'new'
       ? { slug: '', name_es: '', name_en: '', sort_order: (rows.at(-1)?.sort_order ?? 0) + 10, is_active: true }
-      : row);
+      : { slug: row.slug, name_es: row.name_es, name_en: row.name_en, sort_order: row.sort_order, is_active: row.is_active };
+    setEditing(row);
+    form.setFieldsValue(values);
+    markSaved(values);
+  }
+
+  async function closeModal() {
+    if (saving) return;
+    if (dirty && !(await confirmDiscard())) return;
+    setEditing(null);
   }
 
   async function save() {
-    const v = await form.validateFields();
-    setSaving(true);
+    // The ref flips synchronously, so a fast double-click can't submit twice before re-render.
+    if (saving || submittingRef.current) return;
+    submittingRef.current = true;
     try {
-      await upsertCategory({ ...v, ...(editing !== 'new' && editing ? { id: editing.id } : {}) });
-      setEditing(null);
-      await load();
-    } catch (e) {
-      message.error(e instanceof AdminApiError && e.status === 409 ? t('market.categories.slugTaken') : e instanceof Error ? e.message : t('market.saveFailed'));
-    } finally { setSaving(false); }
+      let v;
+      try { v = await form.validateFields(); } catch { return; } // field errors show inline
+      setSaving(true);
+      try {
+        const isNew = editing === 'new';
+        await upsertCategory({ ...v, ...(!isNew && editing ? { id: editing.id } : {}) });
+        success(isNew ? 'feedback.categoryCreated' : 'feedback.categorySaved');
+        setEditing(null);
+        await load();
+      } catch (e) {
+        error(e, { known: { 409: 'market.categories.slugTaken' } });
+      } finally { setSaving(false); }
+    } finally { submittingRef.current = false; }
   }
 
-  async function remove(row: CategoryRow) {
-    try { await deleteCategory(row.id); await load(); }
-    catch (e) {
-      message.error(e instanceof AdminApiError && e.status === 409 ? t('market.categories.inUse') : e instanceof Error ? e.message : t('market.saveFailed'));
-    }
+  function remove(row: CategoryRow) {
+    confirmDanger({
+      titleKey: 'market.categories.deleteModal.title',
+      bodyKey: 'market.categories.deleteModal.body',
+      okKey: 'market.categories.deleteModal.ok',
+      vars: { name: row.name_es },
+      known: { 409: 'market.categories.inUse' },
+      onConfirm: async () => { await deleteCategory(row.id); await load(); },
+    });
   }
 
   async function toggle(row: CategoryRow, is_active: boolean) {
-    try { await upsertCategory({ ...row, is_active }); await load(); }
-    catch (e) { message.error(e instanceof Error ? e.message : t('market.saveFailed')); }
+    try { await upsertCategory({ ...row, is_active }); success('feedback.categorySaved'); await load(); }
+    catch (e) { error(e); }
   }
 
   return (
@@ -76,15 +100,14 @@ export default function CategoriesPage() {
           { key: 'actions', render: (_, r) => (
             <Space>
               <Button size="small" onClick={() => open(r)}>{t('market.items.edit')}</Button>
-              <Popconfirm title={t('market.categories.confirmDelete')} onConfirm={() => remove(r)}>
-                <Button size="small" danger>{t('market.categories.delete')}</Button>
-              </Popconfirm>
+              <Button size="small" danger onClick={() => remove(r)}>{t('market.categories.delete')}</Button>
             </Space>
           ) },
         ]}
       />
       <Modal open={editing !== null} forceRender title={editing === 'new' ? t('market.categories.new') : t('market.items.edit')}
-        onCancel={() => setEditing(null)} onOk={save} confirmLoading={saving} okText={t('market.save')} cancelText={t('market.cancel')}>
+        onCancel={closeModal} onOk={save} confirmLoading={saving} okText={t('market.save')} cancelText={t('market.cancel')}
+        okButtonProps={{ disabled: editing !== 'new' && !dirty }} maskClosable={false}>
         <Form form={form} layout="vertical" requiredMark={false}>
           <Form.Item name="name_es" label={t('market.categories.nameEs')} rules={[{ required: true, whitespace: true, max: 40 }]}><Input maxLength={40} /></Form.Item>
           <Form.Item name="name_en" label={t('market.categories.nameEn')} rules={[{ required: true, whitespace: true, max: 40 }]}><Input maxLength={40} /></Form.Item>
