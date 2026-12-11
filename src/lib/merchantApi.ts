@@ -13,7 +13,7 @@ export async function getMyMerchant(userId: string): Promise<MerchantRow | null>
   return check(await supabase.from('merchants').select('*').eq('user_id', userId).maybeSingle());
 }
 
-export type StorePatch = Partial<Pick<MerchantRow, 'store_name' | 'logo_url' | 'city' | 'contact_type' | 'contact_value' | 'notify_email'>>;
+export type StorePatch = Partial<Pick<MerchantRow, 'store_name' | 'logo_url' | 'city' | 'contact_type' | 'contact_value' | 'notify_email' | 'address' | 'lat' | 'lng' | 'place_id' | 'show_exact_address' | 'delivery_note'>>;
 
 export async function updateMyStore(userId: string, patch: StorePatch): Promise<MerchantRow> {
   return check(await supabase.from('merchants').update(patch).eq('user_id', userId).select('*').single());
@@ -40,7 +40,8 @@ export async function listMyItems(merchantId: string): Promise<ItemRow[]> {
   return check(await supabase.from('marketplace_items').select('*').eq('merchant_id', merchantId).order('created_at', { ascending: false }));
 }
 
-export type ItemWrite = Omit<ItemRow, 'created_at' | 'updated_at'>;
+// fulfillment is optional on write: the column defaults to 'both'.
+export type ItemWrite = Omit<ItemRow, 'created_at' | 'updated_at' | 'fulfillment'> & { fulfillment?: ItemRow['fulfillment'] };
 
 export async function createItem(row: ItemWrite): Promise<ItemRow> {
   return check(await supabase.from('marketplace_items').insert(row).select('*').single());
@@ -78,6 +79,7 @@ export async function deleteItemVideo(itemId: string, key: string): Promise<void
   if (error) console.warn('Could not delete old item video (orphan left in R2)', error);
 }
 
+// '*' covers pickup_address_snapshot and each line's fulfillment.
 const ORDER_SELECT = '*, marketplace_order_items(*)';
 
 export async function listMyOrders(merchantId: string): Promise<OrderWithLines[]> {

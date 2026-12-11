@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../lib/auth';
 import PageHeader from '../PageHeader';
 import ItemFormDrawer from './ItemFormDrawer';
-import { formatUsd } from '../../lib/marketplace';
+import { formatUsd, itemShareUrl } from '../../lib/marketplace';
 import { listCategories, listMyItems, updateItem } from '../../lib/merchantApi';
 import type { CategoryRow, ItemRow, ItemStatus } from '../../types';
 
@@ -57,6 +57,15 @@ export default function MyItemsPage() {
     }
   }
 
+  async function copyLink(it: ItemRow) {
+    try {
+      await navigator.clipboard.writeText(itemShareUrl(it.id));
+      message.success(t('market.items.linkCopied'));
+    } catch {
+      message.error(t('market.items.copyFailed'));
+    }
+  }
+
   const open = (it: ItemRow | null) => { setEditing(it); setDrawerOpen(true); };
   const suspended = merchantStatus === 'suspended';
 
@@ -91,17 +100,20 @@ export default function MyItemsPage() {
           { title: t('market.items.title'), dataIndex: 'title' },
           { title: t('market.items.category'), key: 'cat', render: (_, it) => catName(it.category_id) },
           { title: t('market.items.price'), key: 'price', align: 'right', render: (_, it) => formatUsd(it.price_usd) },
+          { title: t('market.items.fulfillment'), key: 'fulfillment', render: (_, it) =>
+            <Tag>{t(`market.items.fulfillmentOptions.${it.fulfillment}`)}</Tag> },
           { title: t('market.items.available'), key: 'avail', render: (_, it) =>
             <Switch size="small" checked={it.is_available} disabled={suspended} onChange={(v) => patch(it, { is_available: v })} /> },
           { title: t('market.items.status'), key: 'status', render: (_, it) =>
             <Tag color={STATUS_COLOR[it.status]}>{t(`market.itemStatus.${it.status}`)}</Tag> },
           { key: 'actions', width: 56, render: (_, it) => (
-            <Dropdown disabled={suspended} menu={{ items: [
-              { key: 'edit', label: t('market.items.edit'), onClick: () => open(it) },
-              ...(it.status !== 'published' ? [{ key: 'pub', label: t('market.items.publish'), disabled: it.photos.length === 0,
+            <Dropdown menu={{ items: [
+              { key: 'edit', label: t('market.items.edit'), disabled: suspended, onClick: () => open(it) },
+              { key: 'link', label: t('market.items.copyLink'), onClick: () => copyLink(it) },
+              ...(it.status !== 'published' ? [{ key: 'pub', label: t('market.items.publish'), disabled: suspended || it.photos.length === 0,
                 onClick: () => patch(it, { status: 'published' }) }] : []),
-              ...(it.status === 'published' ? [{ key: 'draft', label: t('market.items.unpublish'), onClick: () => patch(it, { status: 'draft' }) }] : []),
-              ...(it.status !== 'archived' ? [{ key: 'arch', danger: true, label: t('market.items.archive'), onClick: () => patch(it, { status: 'archived' }) }] : []),
+              ...(it.status === 'published' ? [{ key: 'draft', label: t('market.items.unpublish'), disabled: suspended, onClick: () => patch(it, { status: 'draft' }) }] : []),
+              ...(it.status !== 'archived' ? [{ key: 'arch', danger: true, label: t('market.items.archive'), disabled: suspended, onClick: () => patch(it, { status: 'archived' }) }] : []),
             ] }}>
               <Button type="text" icon={<MoreOutlined />} />
             </Dropdown>
