@@ -53,6 +53,8 @@ export function useFeedback(): Feedback {
           title: tr(errorCopyKey(err, opts.kind ?? 'save', opts.known)),
           placement: 'topRight',
           duration: 0,
+          // A fixed key makes repeated failed loads replace each other instead of stacking.
+          key: opts.kind === 'load' ? 'load-error' : undefined,
         });
       },
 
@@ -75,13 +77,26 @@ export function useFeedback(): Feedback {
           autoFocusButton: 'cancel',
           onOk: () => {
             if (inFlight) return inFlight;
-            instance.update({ content: content() });
+            // While the action runs the modal cannot be backed out of: a closed modal would hide
+            // the outcome of a destructive request that still lands (or fails silently).
+            instance.update({
+              content: content(),
+              cancelButtonProps: { disabled: true },
+              keyboard: false,
+              closable: false,
+              maskClosable: false,
+            });
             inFlight = (async () => {
               try {
                 await onConfirm();
               } catch (err) {
                 console.error(err);
-                instance.update({ content: content(tr(errorCopyKey(err, 'save', known))) });
+                // Re-enable going back so the user can retry or leave after the failure.
+                instance.update({
+                  content: content(tr(errorCopyKey(err, 'save', known))),
+                  cancelButtonProps: { disabled: false },
+                  keyboard: true,
+                });
                 // A rejected onOk keeps the modal open so the user can retry or go back.
                 throw err;
               } finally {
