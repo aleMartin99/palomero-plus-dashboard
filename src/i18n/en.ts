@@ -486,6 +486,8 @@ export const en: typeof es = {
     },
   },
   feedback: {
+    storeSaved: 'Store saved',
+    logoUpdated: 'Logo updated',
     savedCheck: '✓ Saved',
     unsavedTitle: 'You have unsaved changes',
     unsavedBody: "If you leave now they'll be lost.",

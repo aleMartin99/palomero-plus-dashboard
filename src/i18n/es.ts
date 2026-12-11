@@ -484,6 +484,8 @@ export const es = {
     },
   },
   feedback: {
+    storeSaved: 'Tienda guardada',
+    logoUpdated: 'Logo actualizado',
     savedCheck: '✓ Guardado',
     unsavedTitle: 'Tienes cambios sin guardar',
     unsavedBody: 'Si sales ahora se perderán.',
