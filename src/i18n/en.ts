@@ -5,6 +5,7 @@ export const en: typeof es = {
   app: {
     name: 'Palomero Plus',
     subtitle: 'Admin dashboard',
+    badge: 'ADMIN',
     signOut: 'Sign out',
     refresh: 'Refresh data',
     language: 'Language',
