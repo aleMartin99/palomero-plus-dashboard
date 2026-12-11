@@ -33,6 +33,7 @@ export default function ItemFormDrawer({ open, merchantId, item, categories, onC
   const busy = saving || uploads > 0;
   const trackBusy = (b: boolean) => setUploads((n) => Math.max(0, n + (b ? 1 : -1)));
   const [errors, setErrors] = useState<string[]>([]);
+  const submittingRef = useRef(false);
   const uploadedPhotos = useRef<string[]>([]);
   const uploadedVideoKeys = useRef<string[]>([]);
 
@@ -76,7 +77,17 @@ export default function ItemFormDrawer({ open, merchantId, item, categories, onC
   }
 
   async function save() {
-    if (busy) return;
+    // The ref flips synchronously, so a fast double-click can't pass the guard twice before re-render.
+    if (busy || submittingRef.current) return;
+    submittingRef.current = true;
+    try {
+      await submit();
+    } finally {
+      submittingRef.current = false;
+    }
+  }
+
+  async function submit() {
     let v;
     try {
       v = await form.validateFields();
@@ -101,12 +112,17 @@ export default function ItemFormDrawer({ open, merchantId, item, categories, onC
         fulfillment: (v.fulfillment ?? 'both') as ItemFulfillment,
       };
       const saved = item ? await updateItem(item.id, row) : await createItem(row);
-      // Only after a successful save: drop media the merchant removed or replaced.
-      if (item) {
-        await removeImages(item.photos.filter((p) => !photos.includes(p)));
-        if (item.video_key && item.video_key !== video.key) await deleteItemVideo(item.id, item.video_key);
+      // Only after a successful save: drop media the merchant removed or replaced. Best effort:
+      // the item is already saved, so a cleanup failure must not look like a failed save.
+      try {
+        if (item) {
+          await removeImages(item.photos.filter((p) => !photos.includes(p)));
+          if (item.video_key && item.video_key !== video.key) await deleteItemVideo(item.id, item.video_key);
+        }
+        await discardSessionUploads(photos, video.key);
+      } catch (cleanupErr) {
+        console.error(cleanupErr);
       }
-      await discardSessionUploads(photos, video.key);
       success(item ? 'feedback.itemSaved' : 'feedback.itemCreated');
       onSaved(saved);
     } catch (e) {
