@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Typography, Segmented, Card, Empty, Tag, Button, Space, App, Row, Col, Pagination } from 'antd';
+import { Typography, Segmented, Card, Empty, Tag, Button, Space, Row, Col, Pagination } from 'antd';
 import { CheckOutlined, CloseOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import type { AdminDataBundle, ContactStatus, ContactType } from '../types';
 import { updateContactStatus } from '../lib/api';
+import { useFeedback } from '../hooks/useFeedback';
 import { formatDateTime } from '../lib/helpers';
 import PageHeader from './PageHeader';
 
@@ -20,7 +21,7 @@ interface Props {
 
 export default function ContactsPage({ data, onChanged, canManage }: Props) {
   const { t } = useTranslation();
-  const { message } = App.useApp();
+  const { success, error } = useFeedback();
   const [typeFilter, setTypeFilter] = useState<'all' | 'support' | 'bug' | 'feedback'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'new' | 'pending' | 'solved' | 'closed'>('all');
   const [page, setPage] = useState(1);
@@ -66,9 +67,11 @@ export default function ContactsPage({ data, onChanged, canManage }: Props) {
     setActionLoading(contactId);
     try {
       await updateContactStatus(contactId, status);
+      if (status === 'solved') success('feedback.contactSolved');
+      else if (status === 'closed') success('feedback.contactClosed');
       onChanged();
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('contacts.updateFailed'));
+      error(e);
     } finally {
       setActionLoading(null);
     }

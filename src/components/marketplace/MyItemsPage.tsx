@@ -3,6 +3,7 @@ import { Alert, App, Button, Card, Dropdown, Image, Input, Select, Space, Switch
 import { MoreOutlined, PlusOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../lib/auth';
+import { useFeedback } from '../../hooks/useFeedback';
 import PageHeader from '../PageHeader';
 import ItemFormDrawer from './ItemFormDrawer';
 import { formatUsd, itemShareUrl } from '../../lib/marketplace';
@@ -14,6 +15,7 @@ const STATUS_COLOR: Record<ItemStatus, string> = { draft: 'default', published: 
 export default function MyItemsPage() {
   const { t, i18n } = useTranslation();
   const { message } = App.useApp();
+  const { success, error } = useFeedback();
   const { userId, merchantStatus } = useAuth();
   const [items, setItems] = useState<ItemRow[]>([]);
   const [categories, setCategories] = useState<CategoryRow[]>([]);
@@ -31,11 +33,11 @@ export default function MyItemsPage() {
       setItems(its);
       setCategories(cats);
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('errors.loadFailed'));
+      error(e, { kind: 'load' });
     } finally {
       setLoading(false);
     }
-  }, [userId, message, t]);
+  }, [userId, error]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -48,12 +50,13 @@ export default function MyItemsPage() {
     (status === 'active' ? it.status !== 'archived' : it.status === status) &&
     it.title.toLowerCase().includes(search.trim().toLowerCase())), [items, status, search]);
 
-  async function patch(it: ItemRow, p: Partial<ItemRow>) {
+  async function patch(it: ItemRow, p: Partial<ItemRow>, successKey?: string) {
     try {
       const saved = await updateItem(it.id, p);
       setItems((xs) => xs.map((x) => (x.id === saved.id ? saved : x)));
+      if (successKey) success(successKey);
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('market.saveFailed'));
+      error(e);
     }
   }
 
@@ -111,9 +114,9 @@ export default function MyItemsPage() {
               { key: 'edit', label: t('market.items.edit'), disabled: suspended, onClick: () => open(it) },
               { key: 'link', label: t('market.items.copyLink'), onClick: () => copyLink(it) },
               ...(it.status !== 'published' ? [{ key: 'pub', label: t('market.items.publish'), disabled: suspended || it.photos.length === 0,
-                onClick: () => patch(it, { status: 'published' }) }] : []),
-              ...(it.status === 'published' ? [{ key: 'draft', label: t('market.items.unpublish'), disabled: suspended, onClick: () => patch(it, { status: 'draft' }) }] : []),
-              ...(it.status !== 'archived' ? [{ key: 'arch', danger: true, label: t('market.items.archive'), disabled: suspended, onClick: () => patch(it, { status: 'archived' }) }] : []),
+                onClick: () => patch(it, { status: 'published' }, 'feedback.itemPublished') }] : []),
+              ...(it.status === 'published' ? [{ key: 'draft', label: t('market.items.unpublish'), disabled: suspended, onClick: () => patch(it, { status: 'draft' }, 'feedback.itemUnpublished') }] : []),
+              ...(it.status !== 'archived' ? [{ key: 'arch', danger: true, label: t('market.items.archive'), disabled: suspended, onClick: () => patch(it, { status: 'archived' }, 'feedback.itemArchived') }] : []),
             ] }}>
               <Button type="text" icon={<MoreOutlined />} />
             </Dropdown>

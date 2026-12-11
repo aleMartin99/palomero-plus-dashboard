@@ -8,9 +8,7 @@ import {
   Typography,
   Descriptions,
   List,
-  Popconfirm,
   Space,
-  App,
   Card,
   Input,
 } from 'antd';
@@ -19,6 +17,7 @@ import { CheckOutlined, StopOutlined, CheckCircleFilled, SyncOutlined } from '@a
 import { useTranslation } from 'react-i18next';
 import type { AdminDataBundle, AdminUser } from '../types';
 import { banUser, unbanUser } from '../lib/api';
+import { useFeedback } from '../hooks/useFeedback';
 import {
   formatDate,
   formatDateTime,
@@ -43,7 +42,7 @@ interface Props {
 
 export default function UsersPage({ data, onChanged, canBan }: Props) {
   const { t } = useTranslation();
-  const { message } = App.useApp();
+  const { success, error, confirmDanger } = useFeedback();
   const [selected, setSelected] = useState<AdminUser | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -65,27 +64,28 @@ export default function UsersPage({ data, onChanged, canBan }: Props) {
     return <Tag color="error">{t('users.statusDeleted')}</Tag>;
   }
 
-  async function handleBan(userId: string) {
-    setActionLoading(userId);
-    try {
-      await banUser(userId);
-      message.success(t('users.banned'));
-      onChanged();
-    } catch (e) {
-      message.error(e instanceof Error ? e.message : t('users.banFailed'));
-    } finally {
-      setActionLoading(null);
-    }
+  function handleBan(u: AdminUser) {
+    confirmDanger({
+      titleKey: 'users.banModal.title',
+      bodyKey: 'users.banModal.body',
+      okKey: 'users.banModal.ok',
+      vars: { name: u.display_name || u.email },
+      onConfirm: async () => {
+        await banUser(u.id);
+        success('feedback.userBlocked');
+        onChanged();
+      },
+    });
   }
 
   async function handleUnban(userId: string) {
     setActionLoading(userId);
     try {
       await unbanUser(userId);
-      message.success(t('users.reactivated'));
+      success('feedback.userReactivated');
       onChanged();
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('users.reactivateFailed'));
+      error(e);
     } finally {
       setActionLoading(null);
     }
@@ -156,11 +156,9 @@ export default function UsersPage({ data, onChanged, canBan }: Props) {
       align: 'right',
       render: (_, u) =>
         u.account_status === 'active' ? (
-          <Popconfirm title={t('users.banConfirm')} onConfirm={() => handleBan(u.id)}>
-            <Button danger size="small" icon={<StopOutlined />} loading={actionLoading === u.id}>
-              {t('users.ban')}
-            </Button>
-          </Popconfirm>
+          <Button danger size="small" icon={<StopOutlined />} onClick={() => handleBan(u)}>
+            {t('users.ban')}
+          </Button>
         ) : u.account_status === 'inactive' ? (
           <Button
             size="small"

@@ -1,16 +1,18 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Alert, App, Button, Card, Descriptions, Form, Input, Modal, Popconfirm, Space, Table, Tag } from 'antd';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, App, Button, Card, Descriptions, Form, Input, Modal, Space, Table, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import PageHeader from '../PageHeader';
 import { findUserByEmail, grantMerchant, inviteMerchant, listMerchants, setMerchantStatus, type FoundUser } from '../../lib/api';
+import { useFeedback } from '../../hooks/useFeedback';
 import type { MerchantRow } from '../../types';
 
 type Row = MerchantRow & { email: string | null };
 
 export default function MerchantsPage() {
   const { t } = useTranslation();
-  const { message } = App.useApp();
+  const { notification } = App.useApp();
+  const { success, error, confirmDanger } = useFeedback();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [found, setFound] = useState<FoundUser | null>(null);
@@ -19,14 +21,16 @@ export default function MerchantsPage() {
 
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviting, setInviting] = useState(false);
+  // Flips synchronously, so a fast double-click on OK can't send two invitations.
+  const invitingRef = useRef(false);
   const [inviteForm] = Form.useForm<{ email: string; storeName: string }>();
 
   const load = useCallback(async () => {
     setLoading(true);
     try { setRows(await listMerchants()); }
-    catch (e) { message.error(e instanceof Error ? e.message : t('errors.loadFailed')); }
+    catch (e) { error(e, { kind: 'load' }); }
     finally { setLoading(false); }
-  }, [message, t]);
+  }, [error]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -34,7 +38,7 @@ export default function MerchantsPage() {
     if (!email.trim()) return;
     setSearching(true);
     try { setFound(await findUserByEmail(email.trim())); }
-    catch (e) { message.error(e instanceof Error ? e.message : t('errors.loadFailed')); }
+    catch (e) { error(e, { kind: 'load' }); }
     finally { setSearching(false); }
   }
 
@@ -42,33 +46,42 @@ export default function MerchantsPage() {
     setBusy(userId);
     try {
       await grantMerchant(userId);
-      message.success(t('market.merchants.granted'));
+      success('market.merchants.granted');
       setFound(null);
       await load();
-    } catch (e) { message.error(e instanceof Error ? e.message : t('market.saveFailed')); }
+    } catch (e) { error(e); }
     finally { setBusy(null); }
   }
 
   async function invite({ email, storeName }: { email: string; storeName: string }) {
+    if (invitingRef.current) return;
+    invitingRef.current = true;
     setInviting(true);
     try {
       const { emailSent } = await inviteMerchant(email.trim(), storeName.trim());
-      if (emailSent) message.success(t('market.merchants.invited'));
-      else message.warning(t('market.merchants.invitedNoEmail'), 10);
+      if (emailSent) success('market.merchants.invited');
+      else notification.warning({ title: t('market.merchants.invitedNoEmail'), placement: 'topRight', duration: 10 });
       setInviteOpen(false);
       inviteForm.resetFields();
       await load();
-    } catch (e) { message.error(e instanceof Error ? e.message : t('market.saveFailed')); }
-    finally { setInviting(false); }
+    } catch (e) { error(e); }
+    finally { invitingRef.current = false; setInviting(false); }
   }
 
-  async function toggle(r: Row) {
-    setBusy(r.user_id);
-    try {
-      await setMerchantStatus(r.user_id, r.status === 'active' ? 'suspended' : 'active');
-      await load();
-    } catch (e) { message.error(e instanceof Error ? e.message : t('market.saveFailed')); }
-    finally { setBusy(null); }
+  function toggle(r: Row) {
+    const suspending = r.status === 'active';
+    confirmDanger({
+      titleKey: suspending ? 'market.merchants.suspendModal.title' : 'market.merchants.reactivateModal.title',
+      bodyKey: suspending ? 'market.merchants.suspendModal.body' : 'market.merchants.reactivateModal.body',
+      okKey: suspending ? 'market.merchants.suspendModal.ok' : 'market.merchants.reactivateModal.ok',
+      vars: { store: r.store_name },
+      danger: suspending,
+      onConfirm: async () => {
+        await setMerchantStatus(r.user_id, suspending ? 'suspended' : 'active');
+        success(suspending ? 'feedback.storeSuspended' : 'feedback.storeReactivated');
+        await load();
+      },
+    });
   }
 
   return (
@@ -122,14 +135,9 @@ export default function MerchantsPage() {
             { title: t('market.items.status'), key: 'status', render: (_, r) =>
               <Tag color={r.status === 'active' ? 'green' : 'red'}>{t(`market.merchants.status.${r.status}`)}</Tag> },
             { key: 'action', render: (_, r) => (
-              <Popconfirm
-                title={r.status === 'active' ? t('market.merchants.confirmSuspend') : t('market.merchants.confirmReactivate')}
-                onConfirm={() => toggle(r)}
-              >
-                <Button size="small" danger={r.status === 'active'} loading={busy === r.user_id}>
-                  {r.status === 'active' ? t('market.merchants.suspend') : t('market.merchants.reactivate')}
-                </Button>
-              </Popconfirm>
+              <Button size="small" danger={r.status === 'active'} onClick={() => toggle(r)}>
+                {r.status === 'active' ? t('market.merchants.suspend') : t('market.merchants.reactivate')}
+              </Button>
             ) },
           ]}
         />

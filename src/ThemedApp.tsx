@@ -3,6 +3,7 @@ import { ConfigProvider, App as AntApp } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { ANTD_LOCALES, type Language } from './i18n';
 import { appColors, appRadius } from './theme/tokens';
+import { UnsavedChangesProvider } from './lib/UnsavedChangesProvider';
 
 /**
  * Ant Design theme mapped onto the Flutter app's light palette, plus the locale for
@@ -44,7 +45,10 @@ export default function ThemedApp({ children }: { children: ReactNode }) {
         },
       }}
     >
-      <AntApp>{children}</AntApp>
+      <AntApp>
+        {/* Inside antd's App: the unsaved-changes guard opens its modal through App.useApp(). */}
+        <UnsavedChangesProvider>{children}</UnsavedChangesProvider>
+      </AntApp>
     </ConfigProvider>
   );
 }

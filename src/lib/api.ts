@@ -1,5 +1,6 @@
 import type { AdminDataBundle, CategoryRow, FeatureUsageRow, FeatureUsageUserRow, MerchantRow, OrderWithLines } from '../types';
 import type { Role } from './roles';
+import { AdminApiError, NotAuthorizedError } from './errors';
 import { getAccessToken, isSupabaseConfigured } from './supabaseClient';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -9,16 +10,7 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 // to a role, and enforces that role on every action.
 const FUNCTION_URL = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/admin-dashboard-api` : '';
 
-export class AdminApiError extends Error {
-  status?: number;
-  constructor(message: string, status?: number) {
-    super(message);
-    this.status = status;
-  }
-}
-
-/** Thrown when the signed-in email isn't on the dashboard's allowlist. */
-export class NotAuthorizedError extends AdminApiError {}
+export { AdminApiError, NotAuthorizedError } from './errors';
 
 async function callFunction<T>(action: string, payload?: unknown): Promise<T> {
   if (!FUNCTION_URL || !isSupabaseConfigured) {

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { App, Button, Card, Col, Empty, Image, Row, Segmented, Space, Statistic, Table } from 'antd';
+import { Button, Card, Col, Empty, Image, Row, Segmented, Space, Statistic, Table } from 'antd';
 import { ReloadOutlined } from '@ant-design/icons';
 import { Column } from '@ant-design/charts';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import OrderStatusTag from './OrderStatusTag';
 import { useAuth } from '../../lib/auth';
+import { useFeedback } from '../../hooks/useFeedback';
 import { countByStatus, formatUsd } from '../../lib/marketplace';
 import { listMyOrders } from '../../lib/merchantApi';
 import {
@@ -18,7 +19,7 @@ const STATUSES: OrderStatus[] = ['new', 'contacted', 'completed', 'cancelled'];
 
 export default function MerchantSummaryPage() {
   const { t } = useTranslation();
-  const { message } = App.useApp();
+  const { error } = useFeedback();
   const { userId } = useAuth();
   const [orders, setOrders] = useState<OrderWithLines[]>([]);
   const [loading, setLoading] = useState(true);
@@ -30,11 +31,11 @@ export default function MerchantSummaryPage() {
     try {
       setOrders(await listMyOrders(userId));
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('errors.loadFailed'));
+      error(e, { kind: 'load' });
     } finally {
       setLoading(false);
     }
-  }, [userId, message, t]);
+  }, [userId, error]);
 
   useEffect(() => { load(); }, [load]);
 

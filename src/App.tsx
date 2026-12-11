@@ -57,6 +57,7 @@ import { useAuth } from './lib/auth';
 import { type TabKey } from './lib/roles';
 import { sectionsFor } from './lib/navigation';
 import { useNewOrdersCount } from './hooks/useNewOrdersCount';
+import { useUnsavedChanges } from './lib/unsavedChanges';
 import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, setLanguage } from './i18n';
 import { BrandLogo } from './components/BrandLogo';
 import { appColors } from './theme/tokens';
@@ -87,6 +88,7 @@ export default function App() {
   const { session, email, userId, role, permissions, loading: authLoading, signOut, recovering } = useAuth();
   const [tab, setTab] = useState<TabKey>('overview');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const { guard } = useUnsavedChanges();
   const screens = useBreakpoint();
   const isMobile = screens.md === false || (typeof window !== 'undefined' && window.innerWidth < 768);
 
@@ -114,7 +116,7 @@ export default function App() {
     items: SUPPORTED_LANGUAGES.map((lang) => ({
       key: lang,
       label: LANGUAGE_LABELS[lang],
-      onClick: () => setLanguage(lang),
+      onClick: () => void guard(() => setLanguage(lang)),
     })),
     selectedKeys: [i18n.language],
   };
@@ -168,10 +170,12 @@ export default function App() {
           ? [{ type: 'group' as const, key: section.key, label: t(`navGroups.${section.label}`), children: section.tabs.map(menuItem) }]
           : section.tabs.map(menuItem),
       )}
-      onClick={(e) => {
-        setTab(e.key as TabKey);
-        setMobileDrawerOpen(false);
-      }}
+      onClick={(e) =>
+        void guard(() => {
+          setTab(e.key as TabKey);
+          setMobileDrawerOpen(false);
+        })
+      }
     />
   );
 
@@ -258,7 +262,7 @@ export default function App() {
                     key: 'signout',
                     icon: <LogoutOutlined />,
                     label: t('app.signOut'),
-                    onClick: () => signOut(),
+                    onClick: () => void guard(() => void signOut()),
                   },
                 ],
               }}

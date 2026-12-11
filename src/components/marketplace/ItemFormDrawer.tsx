@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, App, Button, Drawer, Form, Input, InputNumber, Radio, Segmented, Select, Space, Switch } from 'antd';
+import { Alert, Button, Drawer, Form, Input, InputNumber, Radio, Segmented, Select, Space, Switch } from 'antd';
 import { useTranslation } from 'react-i18next';
+import { useFeedback } from '../../hooks/useFeedback';
+import { useDirtyForm } from '../../hooks/useDirtyForm';
+import SaveButton from '../SaveButton';
 import PhotoManager from './PhotoManager';
 import ItemVideoField, { type ItemVideo } from './ItemVideoField';
 import { ITEM_DESCRIPTION_MAX, ITEM_TITLE_MAX, validateItemDraft, type ItemDraft } from '../../lib/marketplace';
@@ -18,7 +21,7 @@ interface Props {
 
 export default function ItemFormDrawer({ open, merchantId, item, categories, onClose, onSaved }: Props) {
   const { t, i18n } = useTranslation();
-  const { message } = App.useApp();
+  const { success, error, confirmDiscard } = useFeedback();
   const [form] = Form.useForm();
   // Stable for one open drawer; a new UUID (R2 requires one) is generated each time it opens for a new item.
   const itemId = useMemo(() => item?.id ?? crypto.randomUUID(), [item, open]);
@@ -26,9 +29,11 @@ export default function ItemFormDrawer({ open, merchantId, item, categories, onC
   const [video, setVideo] = useState<ItemVideo>({ url: null, thumbUrl: null, key: null });
   const [saving, setSaving] = useState(false);
   const [uploads, setUploads] = useState(0);
+  const { dirty, markSaved } = useDirtyForm(form, { photos, video: video.key }, { active: open });
   const busy = saving || uploads > 0;
   const trackBusy = (b: boolean) => setUploads((n) => Math.max(0, n + (b ? 1 : -1)));
   const [errors, setErrors] = useState<string[]>([]);
+  const submittingRef = useRef(false);
   const uploadedPhotos = useRef<string[]>([]);
   const uploadedVideoKeys = useRef<string[]>([]);
 
@@ -38,8 +43,10 @@ export default function ItemFormDrawer({ open, merchantId, item, categories, onC
     uploadedVideoKeys.current = [];
     setErrors([]);
     setUploads(0);
-    setPhotos(item?.photos ?? []);
-    setVideo({ url: item?.video_url ?? null, thumbUrl: item?.video_thumb_url ?? null, key: item?.video_key ?? null });
+    const initialPhotos = item?.photos ?? [];
+    const initialVideoKey = item?.video_key ?? null;
+    setPhotos(initialPhotos);
+    setVideo({ url: item?.video_url ?? null, thumbUrl: item?.video_thumb_url ?? null, key: initialVideoKey });
     form.setFieldsValue({
       title: item?.title ?? '',
       category_id: item?.category_id ?? undefined,
@@ -49,7 +56,9 @@ export default function ItemFormDrawer({ open, merchantId, item, categories, onC
       status: item?.status ?? 'draft',
       fulfillment: item?.fulfillment ?? 'both',
     });
-  }, [open, item, form]);
+    // Re-baseline on every open; extra keys passed explicitly (the hook's ref lags a render).
+    markSaved({ ...(form.getFieldsValue(true) as Record<string, unknown>), photos: initialPhotos, video: initialVideoKey });
+  }, [open, item, form, markSaved]);
 
   const categoryOptions = categories
     .filter((c) => c.is_active || c.id === item?.category_id)
@@ -62,12 +71,23 @@ export default function ItemFormDrawer({ open, merchantId, item, categories, onC
 
   async function cancel() {
     if (busy) return;
+    if (dirty && !(await confirmDiscard())) return;
     await discardSessionUploads(item?.photos ?? [], item?.video_key ?? null);
     onClose();
   }
 
   async function save() {
-    if (busy) return;
+    // The ref flips synchronously, so a fast double-click can't pass the guard twice before re-render.
+    if (busy || submittingRef.current) return;
+    submittingRef.current = true;
+    try {
+      await submit();
+    } finally {
+      submittingRef.current = false;
+    }
+  }
+
+  async function submit() {
     let v;
     try {
       v = await form.validateFields();
@@ -92,16 +112,21 @@ export default function ItemFormDrawer({ open, merchantId, item, categories, onC
         fulfillment: (v.fulfillment ?? 'both') as ItemFulfillment,
       };
       const saved = item ? await updateItem(item.id, row) : await createItem(row);
-      // Only after a successful save: drop media the merchant removed or replaced.
-      if (item) {
-        await removeImages(item.photos.filter((p) => !photos.includes(p)));
-        if (item.video_key && item.video_key !== video.key) await deleteItemVideo(item.id, item.video_key);
+      // Only after a successful save: drop media the merchant removed or replaced. Best effort:
+      // the item is already saved, so a cleanup failure must not look like a failed save.
+      try {
+        if (item) {
+          await removeImages(item.photos.filter((p) => !photos.includes(p)));
+          if (item.video_key && item.video_key !== video.key) await deleteItemVideo(item.id, item.video_key);
+        }
+        await discardSessionUploads(photos, video.key);
+      } catch (cleanupErr) {
+        console.error(cleanupErr);
       }
-      await discardSessionUploads(photos, video.key);
-      message.success(t('market.saved'));
+      success(item ? 'feedback.itemSaved' : 'feedback.itemCreated');
       onSaved(saved);
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('market.saveFailed'));
+      error(e);
     } finally {
       setSaving(false);
     }
@@ -117,7 +142,7 @@ export default function ItemFormDrawer({ open, merchantId, item, categories, onC
       closable={!busy}
       title={item ? t('market.items.edit') : t('market.items.new')}
       onClose={cancel}
-      extra={<Space><Button disabled={busy} onClick={cancel}>{t('market.cancel')}</Button><Button type="primary" loading={saving} onClick={save}>{t('market.save')}</Button></Space>}
+      extra={<Space><Button disabled={busy} onClick={cancel}>{t('market.cancel')}</Button><SaveButton dirty={!item || dirty} saving={saving} onClick={save} /></Space>}
     >
       {errors.length > 0 && (
         <Alert type="error" showIcon style={{ marginBottom: 16 }}

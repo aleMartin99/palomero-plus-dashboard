@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, App, Avatar, Button, Card, Form, Input, Select, Space, Spin, Switch, Upload } from 'antd';
+import { Alert, Avatar, Button, Card, Form, Input, Select, Space, Spin, Switch, Upload } from 'antd';
 import { ShopOutlined, UploadOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../lib/auth';
 import PageHeader from '../PageHeader';
+import SaveButton from '../SaveButton';
+import { useFeedback } from '../../hooks/useFeedback';
+import { useDirtyForm } from '../../hooks/useDirtyForm';
+import { useJustSaved } from '../../hooks/useJustSaved';
 import { getMyMerchant, removeImages, updateMyStore, uploadImage } from '../../lib/merchantApi';
 import { DELIVERY_NOTE_MAX, logoPath, mergePlacePatch, storeFormToPatch, type StoreFormValues, type AddressClearPatch, type PlacePatch } from '../../lib/marketplace';
 import StoreAddressField, { type AddressValue } from './StoreAddressField';
@@ -12,7 +16,7 @@ import { CONTACT_TYPES, type MerchantRow } from '../../types';
 
 export default function MyStorePage() {
   const { t } = useTranslation();
-  const { message } = App.useApp();
+  const { success, error } = useFeedback();
   const { userId, merchantStatus } = useAuth();
   const [form] = Form.useForm();
   const [merchant, setMerchant] = useState<MerchantRow | null>(null);
@@ -20,10 +24,16 @@ export default function MyStorePage() {
   const [saving, setSaving] = useState(false);
   const [loc, setLoc] = useState<AddressValue & { place_id: string | null }>({ address: null, lat: null, lng: null, place_id: null });
 
+  const { dirty, markSaved } = useDirtyForm(form, { loc });
+  const [justSaved, flash] = useJustSaved();
+
+  // `markSaved` gets the new address explicitly: the hook's `extra` only catches up after a render.
   const applyMerchant = useCallback((m: MerchantRow) => {
     form.setFieldsValue({ ...m, city_only: !m.show_exact_address });
-    setLoc({ address: m.address, lat: m.lat, lng: m.lng, place_id: m.place_id });
-  }, [form]);
+    const nextLoc = { address: m.address, lat: m.lat, lng: m.lng, place_id: m.place_id };
+    setLoc(nextLoc);
+    markSaved({ ...(form.getFieldsValue(true) as Record<string, unknown>), loc: nextLoc });
+  }, [form, markSaved]);
 
   function onAddress(patch: PlacePatch | AddressClearPatch) {
     const next = 'city' in patch ? mergePlacePatch({ city: form.getFieldValue('city') ?? null }, patch) : patch;
@@ -35,9 +45,9 @@ export default function MyStorePage() {
     if (!userId) return;
     getMyMerchant(userId)
       .then((m) => { setMerchant(m); if (m) applyMerchant(m); })
-      .catch((e) => message.error(e.message))
+      .catch((e) => error(e, { kind: 'load' }))
       .finally(() => setLoading(false));
-  }, [userId, applyMerchant, message]);
+  }, [userId, applyMerchant, error]);
 
   async function onLogo(file: File) {
     if (!userId || !merchant) return false;
@@ -47,9 +57,9 @@ export default function MyStorePage() {
       const next = await updateMyStore(userId, { logo_url: url });
       setMerchant(next);
       if (old) await removeImages([old]);
-      message.success(t('market.saved'));
+      success('feedback.logoUpdated');
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('market.saveFailed'));
+      error(e);
     }
     return false; // we upload ourselves
   }
@@ -61,9 +71,10 @@ export default function MyStorePage() {
       const next = await updateMyStore(userId, storeFormToPatch(values, loc));
       setMerchant(next);
       applyMerchant(next);
-      message.success(t('market.saved'));
+      flash();
+      success('feedback.storeSaved');
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('market.saveFailed'));
+      error(e);
     } finally {
       setSaving(false);
     }
@@ -109,7 +120,7 @@ export default function MyStorePage() {
           <Form.Item name="notify_email" label={t('market.store.notifyEmail')} extra={t('market.store.notifyHelp')} rules={[{ type: 'email' }]}>
             <Input />
           </Form.Item>
-          <Button type="primary" htmlType="submit" loading={saving}>{t('market.save')}</Button>
+          <SaveButton htmlType="submit" dirty={dirty} saving={saving} justSaved={justSaved} />
         </Form>
       </Card>
       <StoreShareCard merchantId={merchant.user_id} storeName={merchant.store_name} />
