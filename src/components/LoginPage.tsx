@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Card, Form, Input, Button, Typography, Alert, Layout, Dropdown, Modal } from 'antd';
 import { LockOutlined, MailOutlined, GlobalOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
+import { BrandLogo } from './BrandLogo';
 import { useAuth } from '../lib/auth';
 import { normalizeRecoveryCode } from '../lib/recovery';
-import { appColors } from '../theme/tokens';
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -98,11 +98,8 @@ export default function LoginPage({ languageMenu }: Props) {
     <Layout style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24 }}>
       {langButton}
       <Card style={{ maxWidth: 400, width: '100%' }}>
-        <div style={{ textAlign: 'center', marginBottom: 24 }}>
-          <Title level={3} style={{ marginBottom: 0, color: appColors.primary }}>
-            {t('app.name')}
-          </Title>
-          <Text type="secondary">{t('app.subtitle')}</Text>
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 24 }}>
+          <BrandLogo size={56} nameSize={22} />
         </div>
 
         {error && <Alert type="error" message={error} showIcon style={{ marginBottom: 16 }} />}
