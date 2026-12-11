@@ -483,7 +483,17 @@ export const es = {
       inUse: 'La categoría tiene artículos. Desactívala en lugar de eliminarla.',
     },
   },
+  feedback: {
+    savedCheck: '✓ Guardado',
+    unsavedTitle: 'Tienes cambios sin guardar',
+    unsavedBody: 'Si sales ahora se perderán.',
+    keepEditing: 'Seguir editando',
+    discard: 'Descartar cambios',
+    goBack: 'Volver',
+  },
   errors: {
     loadFailed: 'No se pudieron cargar los datos del panel.',
+    saveFailedGeneric: 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.',
+    loadFailedGeneric: 'No se pudieron cargar los datos. Recarga la página.',
   },
 };

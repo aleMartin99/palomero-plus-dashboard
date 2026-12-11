@@ -485,7 +485,17 @@ export const en: typeof es = {
       inUse: 'This category has items. Deactivate it instead of deleting it.',
     },
   },
+  feedback: {
+    savedCheck: '✓ Saved',
+    unsavedTitle: 'You have unsaved changes',
+    unsavedBody: "If you leave now they'll be lost.",
+    keepEditing: 'Keep editing',
+    discard: 'Discard changes',
+    goBack: 'Go back',
+  },
   errors: {
     loadFailed: 'Failed to load dashboard data.',
+    saveFailedGeneric: "Couldn't save. Check your connection and try again.",
+    loadFailedGeneric: "Couldn't load the data. Reload the page.",
   },
 };
