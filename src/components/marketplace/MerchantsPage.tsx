@@ -4,11 +4,13 @@ import { InfoCircleOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import PageHeader from '../PageHeader';
+import MerchantDetailDrawer from './MerchantDetailDrawer';
+import LastActivityText from './LastActivityText';
 import { findUserByEmail, grantMerchant, inviteMerchant, listMerchants, setMerchantStatus, type FoundUser } from '../../lib/api';
 import { useFeedback } from '../../hooks/useFeedback';
 import { useAuth } from '../../lib/auth';
 import { formatUsd } from '../../lib/marketplace';
-import { daysSince, filterMerchants, isStale, periodSince, type MerchantPeriod } from '../../lib/merchantsOverview';
+import { filterMerchants, periodSince, type MerchantPeriod } from '../../lib/merchantsOverview';
 import type { MerchantWithStats } from '../../types';
 
 type Row = MerchantWithStats;
@@ -23,7 +25,8 @@ export default function MerchantsPage() {
   const [period, setPeriod] = useState<MerchantPeriod>('30');
   const [query, setQuery] = useState('');
   const [showSuspended, setShowSuspended] = useState(false);
-  const [, setSelected] = useState<Row | null>(null);
+  const [selected, setSelected] = useState<Row | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [grantOpen, setGrantOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [found, setFound] = useState<FoundUser | null>(null);
@@ -36,11 +39,17 @@ export default function MerchantsPage() {
   const invitingRef = useRef(false);
   const [inviteForm] = Form.useForm<{ email: string; storeName: string }>();
 
+  // Only the latest request may write state, so toggling the period quickly can't leave an older one on screen.
+  const loadRef = useRef(0);
   const load = useCallback(async () => {
+    const id = ++loadRef.current;
     setLoading(true);
-    try { setRows(await listMerchants(periodSince(period, new Date()))); }
-    catch (e) { error(e, { kind: 'load' }); }
-    finally { setLoading(false); }
+    try {
+      const data = await listMerchants(periodSince(period, new Date()));
+      if (id === loadRef.current) setRows(data);
+    }
+    catch (e) { if (id === loadRef.current) error(e, { kind: 'load' }); }
+    finally { if (id === loadRef.current) setLoading(false); }
   }, [error, period]);
 
   useEffect(() => { load(); }, [load]);
@@ -97,6 +106,7 @@ export default function MerchantsPage() {
       onConfirm: async () => {
         await setMerchantStatus(r.user_id, suspending ? 'suspended' : 'active');
         success(suspending ? 'feedback.storeSuspended' : 'feedback.storeReactivated');
+        setRefreshKey((k) => k + 1);
         await load();
       },
     });
@@ -123,7 +133,7 @@ export default function MerchantsPage() {
         </Form.Item>
       </Form>
     </Modal>
-    <Modal open={grantOpen} title={t('market.merchants.grantTitle')} footer={null} onCancel={closeGrant}>
+    <Modal open={grantOpen} title={t('market.merchants.grantTitle')} footer={null} onCancel={closeGrant} destroyOnHidden>
       <Input.Search placeholder={t('market.merchants.searchEmail')} enterButton={t('market.merchants.find')}
         loading={searching} onSearch={search} style={{ maxWidth: 420 }} />
       {found && !found.user && <Alert type="info" showIcon message={t('market.merchants.notFound')} style={{ marginTop: 16 }} />}
@@ -189,15 +199,7 @@ export default function MerchantsPage() {
                 if (x === null || y === null) return x === y ? 0 : (x === null ? 1 : -1) * (sortOrder === 'descend' ? -1 : 1);
                 return x.localeCompare(y);
               },
-              render: (_, r) => {
-                const now = new Date();
-                const at = r.stats.lastActivityAt;
-                const days = daysSince(at, now);
-                const text = days === null ? t('market.merchants.noActivity')
-                  : days === 0 ? t('market.merchants.activityToday')
-                  : t('market.merchants.activityDaysAgo', { count: days });
-                return isStale(at, now) ? <Typography.Text type="danger">{text}</Typography.Text> : text;
-              } },
+              render: (_, r) => <LastActivityText at={r.stats.lastActivityAt} /> },
             { title: t('market.items.status'), key: 'status', render: (_, r) =>
               <Tag color={r.status === 'active' ? 'green' : 'red'}>{t(`market.merchants.status.${r.status}`)}</Tag> },
             ...(canManage ? [{ key: 'action', render: (_: unknown, r: Row) => (
@@ -210,6 +212,8 @@ export default function MerchantsPage() {
         />
       </Card>
     </Space>
+    <MerchantDetailDrawer merchantId={selected?.user_id ?? null} period={period} refreshKey={refreshKey}
+      onClose={() => setSelected(null)} />
     </div>
   );
 }

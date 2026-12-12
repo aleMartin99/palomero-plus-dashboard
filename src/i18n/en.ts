@@ -495,6 +495,13 @@ export const en: typeof es = {
       itemsAvailable: '{{available}} / {{total}}',
       noMatch: 'No shop matches',
       grantExisting: 'Give access to an existing account',
+      detail: {
+        noItems: 'No items',
+        noOrders: 'No orders in this period',
+        openInApp: 'View in the app',
+        available: 'Available',
+        buyer: 'Buyer',
+      },
     },
     categories: {
       slug: 'Internal ID',

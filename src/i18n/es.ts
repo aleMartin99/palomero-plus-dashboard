@@ -493,6 +493,13 @@ export const es = {
       itemsAvailable: '{{available}} / {{total}}',
       noMatch: 'Ninguna tienda coincide',
       grantExisting: 'Dar acceso a cuenta existente',
+      detail: {
+        noItems: 'Sin artículos',
+        noOrders: 'Sin pedidos en este periodo',
+        openInApp: 'Ver en la app',
+        available: 'Disponible',
+        buyer: 'Comprador',
+      },
     },
     categories: {
       slug: 'Identificador interno',
