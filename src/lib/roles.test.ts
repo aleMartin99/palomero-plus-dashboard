@@ -7,7 +7,7 @@ describe('permissionsFor', () => {
     const p = permissionsFor('viewer', true);
     assert.ok(p.tabs.includes('overview') && p.tabs.includes('myOrders') && p.tabs.includes('myStore'));
     assert.equal(p.canBanUsers, false);
-    assert.ok(!p.tabs.includes('merchants'));
+    assert.ok(p.tabs.includes('merchants'));
     assert.ok(!permissionsFor('viewer', false).tabs.includes('myStore'));
     assert.ok(!permissionsFor('owner', true).tabs.includes('myStore'));
   });
@@ -22,6 +22,13 @@ describe('permissionsFor', () => {
     assert.ok(permissionsFor('owner').tabs.includes('allOrders'));
     assert.ok(!permissionsFor('viewer').tabs.includes('categories'));
     assert.equal(permissionsFor('viewer').usesAdminData, true);
+  });
+  it('only owners manage merchants; viewers can read the list', () => {
+    assert.equal(permissionsFor('viewer').canManageMerchants, false);
+    assert.equal(permissionsFor('owner').canManageMerchants, true);
+    assert.equal(permissionsFor('merchant').canManageMerchants, false);
+    assert.equal(permissionsFor(null).canManageMerchants, false);
+    assert.ok(!permissionsFor('merchant').tabs.includes('merchants'));
   });
   it('signed-out has nothing', () => {
     assert.deepEqual(permissionsFor(null).tabs, []);

@@ -27,7 +27,7 @@ export default function MerchantsPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    try { setRows(await listMerchants()); }
+    try { setRows(await listMerchants(null)); }
     catch (e) { error(e, { kind: 'load' }); }
     finally { setLoading(false); }
   }, [error]);

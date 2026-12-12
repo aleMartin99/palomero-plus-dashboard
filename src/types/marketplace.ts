@@ -86,3 +86,20 @@ export interface OrderWithLines extends OrderRow {
   marketplace_order_items: OrderItemRow[];
   store_name?: string;
 }
+
+export interface MerchantStats {
+  itemsTotal: number;
+  itemsAvailable: number;
+  ordersInPeriod: number;
+  openOrdersInPeriod: number;
+  completedValueInPeriod: number;
+  lastActivityAt: string | null;
+}
+
+export type MerchantWithStats = MerchantRow & { email: string | null; stats: MerchantStats };
+
+export interface MerchantDetail {
+  merchant: MerchantWithStats;
+  items: ItemRow[];
+  orders: OrderRow[];
+}

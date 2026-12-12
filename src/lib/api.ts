@@ -1,4 +1,4 @@
-import type { AdminDataBundle, CategoryRow, FeatureUsageRow, FeatureUsageUserRow, MerchantRow, OrderWithLines } from '../types';
+import type { AdminDataBundle, CategoryRow, FeatureUsageRow, FeatureUsageUserRow, MerchantDetail, MerchantRow, MerchantWithStats, OrderWithLines } from '../types';
 import type { Role } from './roles';
 import { AdminApiError, NotAuthorizedError } from './errors';
 import { getAccessToken, isSupabaseConfigured } from './supabaseClient';
@@ -102,8 +102,10 @@ export interface FoundUser {
 }
 
 export const findUserByEmail = (email: string) => callFunction<FoundUser>('findUserByEmail', { email });
-export const listMerchants = () =>
-  callFunction<{ merchants: (MerchantRow & { email: string | null })[] }>('listMerchants').then((r) => r.merchants);
+export const listMerchants = (since: string | null) =>
+  callFunction<{ merchants: MerchantWithStats[] }>('listMerchants', { since }).then((r) => r.merchants);
+export const getMerchantDetail = (userId: string, since: string | null) =>
+  callFunction<MerchantDetail>('getMerchantDetail', { userId, since });
 export const grantMerchant = (userId: string) =>
   callFunction<{ merchant: MerchantRow }>('grantMerchant', { userId }).then((r) => r.merchant);
 export const inviteMerchant = (email: string, storeName: string) =>
