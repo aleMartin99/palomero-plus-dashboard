@@ -1,19 +1,30 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, App, Button, Card, Descriptions, Form, Input, Modal, Space, Table, Tag } from 'antd';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, App, Button, Card, Descriptions, Form, Input, Modal, Segmented, Space, Switch, Table, Tag, Tooltip, Typography } from 'antd';
+import { InfoCircleOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import PageHeader from '../PageHeader';
 import { findUserByEmail, grantMerchant, inviteMerchant, listMerchants, setMerchantStatus, type FoundUser } from '../../lib/api';
 import { useFeedback } from '../../hooks/useFeedback';
-import type { MerchantRow } from '../../types';
+import { useAuth } from '../../lib/auth';
+import { formatUsd } from '../../lib/marketplace';
+import { daysSince, filterMerchants, isStale, periodSince, type MerchantPeriod } from '../../lib/merchantsOverview';
+import type { MerchantWithStats } from '../../types';
 
-type Row = MerchantRow & { email: string | null };
+type Row = MerchantWithStats;
 
 export default function MerchantsPage() {
   const { t } = useTranslation();
   const { notification } = App.useApp();
   const { success, error, confirmDanger } = useFeedback();
+  const { permissions } = useAuth();
+  const canManage = permissions.canManageMerchants;
   const [rows, setRows] = useState<Row[]>([]);
+  const [period, setPeriod] = useState<MerchantPeriod>('30');
+  const [query, setQuery] = useState('');
+  const [showSuspended, setShowSuspended] = useState(false);
+  const [, setSelected] = useState<Row | null>(null);
+  const [grantOpen, setGrantOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [found, setFound] = useState<FoundUser | null>(null);
   const [searching, setSearching] = useState(false);
@@ -27,12 +38,19 @@ export default function MerchantsPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    try { setRows(await listMerchants(null)); }
+    try { setRows(await listMerchants(periodSince(period, new Date()))); }
     catch (e) { error(e, { kind: 'load' }); }
     finally { setLoading(false); }
-  }, [error]);
+  }, [error, period]);
 
   useEffect(() => { load(); }, [load]);
+
+  const visible = useMemo(() => filterMerchants(rows, query, showSuspended), [rows, query, showSuspended]);
+
+  function closeGrant() {
+    setGrantOpen(false);
+    setFound(null);
+  }
 
   async function search(email: string) {
     if (!email.trim()) return;
@@ -47,7 +65,7 @@ export default function MerchantsPage() {
     try {
       await grantMerchant(userId);
       success('market.merchants.granted');
-      setFound(null);
+      closeGrant();
       await load();
     } catch (e) { error(e); }
     finally { setBusy(null); }
@@ -87,7 +105,12 @@ export default function MerchantsPage() {
   return (
     <div>
     <PageHeader title={t('nav.merchants')} subtitle={t('market.pages.merchants')}
-      extra={<Button type="primary" onClick={() => setInviteOpen(true)}>{t('market.merchants.invite')}</Button>} />
+      extra={canManage && (
+        <Space wrap>
+          <Button type="primary" onClick={() => setInviteOpen(true)}>{t('market.merchants.invite')}</Button>
+          <Button onClick={() => setGrantOpen(true)}>{t('market.merchants.grantExisting')}</Button>
+        </Space>
+      )} />
     <Modal open={inviteOpen} title={t('market.merchants.invite')} okText={t('market.merchants.inviteSend')}
       confirmLoading={inviting} onOk={() => inviteForm.submit()} onCancel={() => setInviteOpen(false)}>
       <Form form={inviteForm} layout="vertical" onFinish={invite}>
@@ -100,45 +123,89 @@ export default function MerchantsPage() {
         </Form.Item>
       </Form>
     </Modal>
+    <Modal open={grantOpen} title={t('market.merchants.grantTitle')} footer={null} onCancel={closeGrant}>
+      <Input.Search placeholder={t('market.merchants.searchEmail')} enterButton={t('market.merchants.find')}
+        loading={searching} onSearch={search} style={{ maxWidth: 420 }} />
+      {found && !found.user && <Alert type="info" showIcon message={t('market.merchants.notFound')} style={{ marginTop: 16 }} />}
+      {found?.user && (
+        <Descriptions size="small" bordered column={1} style={{ marginTop: 16, maxWidth: 520 }}>
+          <Descriptions.Item label={t('market.merchants.email')}>{found.user.email}</Descriptions.Item>
+          <Descriptions.Item label={t('market.merchants.name')}>{found.user.displayName ?? '—'}</Descriptions.Item>
+          <Descriptions.Item label={t('market.merchants.loft')}>{found.user.loftName ?? '—'}</Descriptions.Item>
+          <Descriptions.Item label={t('market.items.status')}>
+            {found.merchant
+              ? <Tag color={found.merchant.status === 'active' ? 'green' : 'red'}>{t(`market.merchants.status.${found.merchant.status}`)}</Tag>
+              : <Button type="primary" loading={busy === found.user.id} onClick={() => grant(found.user!.id)}>{t('market.merchants.grant')}</Button>}
+          </Descriptions.Item>
+        </Descriptions>
+      )}
+    </Modal>
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
-      <Card title={t('market.merchants.grantTitle')}>
-        <Input.Search placeholder={t('market.merchants.searchEmail')} enterButton={t('market.merchants.find')}
-          loading={searching} onSearch={search} style={{ maxWidth: 420 }} />
-        {found && !found.user && <Alert type="info" showIcon message={t('market.merchants.notFound')} style={{ marginTop: 16 }} />}
-        {found?.user && (
-          <Descriptions size="small" bordered column={1} style={{ marginTop: 16, maxWidth: 520 }}>
-            <Descriptions.Item label={t('market.merchants.email')}>{found.user.email}</Descriptions.Item>
-            <Descriptions.Item label={t('market.merchants.name')}>{found.user.displayName ?? '—'}</Descriptions.Item>
-            <Descriptions.Item label={t('market.merchants.loft')}>{found.user.loftName ?? '—'}</Descriptions.Item>
-            <Descriptions.Item label={t('market.items.status')}>
-              {found.merchant
-                ? <Tag color={found.merchant.status === 'active' ? 'green' : 'red'}>{t(`market.merchants.status.${found.merchant.status}`)}</Tag>
-                : <Button type="primary" loading={busy === found.user.id} onClick={() => grant(found.user!.id)}>{t('market.merchants.grant')}</Button>}
-            </Descriptions.Item>
-          </Descriptions>
-        )}
-      </Card>
-
-      <Card title={t('market.merchants.listTitle')}>
+      <Card title={t('market.merchants.listTitle')} extra={
+        <Space wrap>
+          <Input allowClear value={query} onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('market.merchants.searchStores')} style={{ width: 240 }} />
+          <Segmented<MerchantPeriod> value={period} onChange={setPeriod}
+            options={(['30', '90', 'all'] as const).map((p) => ({ value: p, label: t(`market.merchants.period.${p}`) }))} />
+          <Space size={6}>
+            <Switch checked={showSuspended} onChange={setShowSuspended} />
+            <span>{t('market.merchants.showSuspended')}</span>
+          </Space>
+        </Space>
+      }>
         <Table<Row>
           rowKey="user_id"
           loading={loading}
-          dataSource={rows}
+          dataSource={visible}
           pagination={false}
-          scroll={{ x: 640 }}
-          locale={{ emptyText: t('market.merchants.empty') }}
+          scroll={{ x: 900 }}
+          locale={{ emptyText: rows.length > 0 ? t('market.merchants.noMatch') : t('market.merchants.empty') }}
+          onRow={(r) => ({ onClick: () => setSelected(r), style: { cursor: 'pointer' } })}
           columns={[
             { title: t('market.store.name'), dataIndex: 'store_name' },
             { title: t('market.merchants.email'), dataIndex: 'email', render: (v) => v ?? '—' },
             { title: t('market.store.city'), dataIndex: 'city', render: (v) => v ?? '—' },
             { title: t('market.merchants.since'), key: 'since', render: (_, r) => dayjs(r.approved_at).format('DD/MM/YYYY') },
+            { title: t('market.merchants.items'), key: 'items', render: (_, r) =>
+              t('market.merchants.itemsAvailable', { available: r.stats.itemsAvailable, total: r.stats.itemsTotal }) },
+            { title: t('market.merchants.orders'), key: 'orders', render: (_, r) => (
+              <>
+                {r.stats.ordersInPeriod}
+                {r.stats.openOrdersInPeriod > 0 && (
+                  <Typography.Text type="secondary"> · {t('market.merchants.openCount', { count: r.stats.openOrdersInPeriod })}</Typography.Text>
+                )}
+              </>
+            ) },
+            { title: (
+                <Space size={4}>
+                  {t('market.merchants.completedValue')}
+                  <Tooltip title={t('market.merchants.completedValueHelp')}><InfoCircleOutlined /></Tooltip>
+                </Space>
+              ), key: 'completedValue', align: 'right', render: (_, r) => formatUsd(r.stats.completedValueInPeriod) },
+            { title: t('market.merchants.lastActivity'), key: 'lastActivity',
+              sorter: (a, b, sortOrder) => {
+                const x = a.stats.lastActivityAt; const y = b.stats.lastActivityAt;
+                // antd flips the sign for descend, so keep "no activity" last in both directions.
+                if (x === null || y === null) return x === y ? 0 : (x === null ? 1 : -1) * (sortOrder === 'descend' ? -1 : 1);
+                return x.localeCompare(y);
+              },
+              render: (_, r) => {
+                const now = new Date();
+                const at = r.stats.lastActivityAt;
+                const days = daysSince(at, now);
+                const text = days === null ? t('market.merchants.noActivity')
+                  : days === 0 ? t('market.merchants.activityToday')
+                  : t('market.merchants.activityDaysAgo', { count: days });
+                return isStale(at, now) ? <Typography.Text type="danger">{text}</Typography.Text> : text;
+              } },
             { title: t('market.items.status'), key: 'status', render: (_, r) =>
               <Tag color={r.status === 'active' ? 'green' : 'red'}>{t(`market.merchants.status.${r.status}`)}</Tag> },
-            { key: 'action', render: (_, r) => (
-              <Button size="small" danger={r.status === 'active'} onClick={() => toggle(r)}>
+            ...(canManage ? [{ key: 'action', render: (_: unknown, r: Row) => (
+              <Button size="small" danger={r.status === 'active'}
+                onClick={(e) => { e.stopPropagation(); toggle(r); }}>
                 {r.status === 'active' ? t('market.merchants.suspend') : t('market.merchants.reactivate')}
               </Button>
-            ) },
+            ) }] : []),
           ]}
         />
       </Card>
