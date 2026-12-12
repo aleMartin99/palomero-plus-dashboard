@@ -29,7 +29,7 @@ export function resolveRole(
 
 const OWNER_ONLY = new Set([
   "featureUsageByUser", "banUser", "unbanUser", "updateContactStatus",
-  "findUserByEmail", "listMerchants", "grantMerchant", "inviteMerchant", "setMerchantStatus",
+  "findUserByEmail", "grantMerchant", "inviteMerchant", "setMerchantStatus",
   "listCategories", "upsertCategory", "deleteCategory", "listAllOrders",
 ]);
 const MERCHANT_ACTIONS = new Set(["whoami"]);

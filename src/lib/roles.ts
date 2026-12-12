@@ -24,6 +24,8 @@ export interface Permissions {
   canManageContacts: boolean;
   /** May see per-user data: Leads tab, Pro/Free usage split, contact details. */
   canSeeUserData: boolean;
+  /** May suspend, reactivate and invite merchants (viewers can only read the overview). */
+  canManageMerchants: boolean;
   /** Loads the service-role admin bundle (getAll). Merchants never do. */
   usesAdminData: boolean;
 }
@@ -34,13 +36,15 @@ export const PERMISSIONS: Record<Role, Permissions> = {
     canBanUsers: true,
     canManageContacts: true,
     canSeeUserData: true,
+    canManageMerchants: true,
     usesAdminData: true,
   },
   viewer: {
-    tabs: ['overview', 'users', 'features', 'giveaways'],
+    tabs: ['overview', 'users', 'features', 'giveaways', 'merchants'],
     canBanUsers: false,
     canManageContacts: false,
     canSeeUserData: false,
+    canManageMerchants: false,
     usesAdminData: true,
   },
   merchant: {
@@ -48,13 +52,14 @@ export const PERMISSIONS: Record<Role, Permissions> = {
     canBanUsers: false,
     canManageContacts: false,
     canSeeUserData: false,
+    canManageMerchants: false,
     usesAdminData: false,
   },
 };
 
 export const ROLE_LABELS: Record<Role, string> = { owner: 'Owner', viewer: 'Viewer', merchant: 'Merchant' };
 
-const NONE: Permissions = { tabs: [], canBanUsers: false, canManageContacts: false, canSeeUserData: false, usesAdminData: false };
+const NONE: Permissions = { tabs: [], canBanUsers: false, canManageContacts: false, canSeeUserData: false, canManageMerchants: false, usesAdminData: false };
 
 /** A viewer who also runs a store gets the store pages on top of their own. Owners do not. */
 export function permissionsFor(role: Role | null, hasStore = false): Permissions {

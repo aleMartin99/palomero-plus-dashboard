@@ -21,6 +21,7 @@ describe('sectionsFor', () => {
       ['home', ['overview']],
       ['analytics', ['features']],
       ['usersSales', ['users', 'giveaways']],
+      ['market', ['merchants']],
     ]);
   });
   it('titles the store section when a viewer also has a store', () => {

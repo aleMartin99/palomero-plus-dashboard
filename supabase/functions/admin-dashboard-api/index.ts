@@ -10,6 +10,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
 import { inviteMerchant } from './invite.ts';
+import { aggregateMerchantStats, DETAIL_ORDER_COLUMNS, emptyStats, parseSince } from './merchantStats.ts';
 import { canRunAction, parseAdminRoles, parseCategoryInput, resolveRole } from './rules.ts';
 
 const corsHeaders = {
@@ -41,6 +42,23 @@ async function fetchAllRows(
       console.error(`[admin-dashboard-api] Error reading ${table} at offset ${from}:`, error);
       throw error;
     }
+    const batch = data ?? [];
+    rows.push(...batch);
+    if (batch.length < PAGE_SIZE) break;
+  }
+  return rows;
+}
+
+// deno-lint-ignore no-explicit-any
+async function fetchAllPaged(build: () => any): Promise<any[]> {
+  // deno-lint-ignore no-explicit-any
+  const rows: any[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await build()
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) throw error;
     const batch = data ?? [];
     rows.push(...batch);
     if (batch.length < PAGE_SIZE) break;
@@ -253,13 +271,48 @@ Deno.serve(async (req: Request) => {
       }
 
       case 'listMerchants': {
-        const { data, error } = await supabaseAdmin.from('merchants').select('*').order('approved_at', { ascending: false });
-        if (error) throw error;
-        const merchants = await Promise.all((data ?? []).map(async (m: Record<string, unknown>) => {
+        const parsedSince = parseSince(payload?.since);
+        if (!parsedSince.ok) return json({ error: 'Invalid input.' }, 400);
+        const [merchantsRes, statsItems, statsOrders] = await Promise.all([
+          supabaseAdmin.from('merchants').select('*').order('approved_at', { ascending: false }),
+          fetchAllPaged(() => supabaseAdmin.from('marketplace_items').select('merchant_id, status, is_available, created_at, updated_at')),
+          fetchAllPaged(() => supabaseAdmin.from('marketplace_orders').select('merchant_id, status, total_usd, created_at')),
+        ]);
+        if (merchantsRes.error) throw merchantsRes.error;
+        const statsMap = aggregateMerchantStats(statsItems, statsOrders, parsedSince.since);
+        const merchants = await Promise.all((merchantsRes.data ?? []).map(async (m: Record<string, unknown>) => {
           const { data: u } = await supabaseAdmin.auth.admin.getUserById(m.user_id as string);
-          return { ...m, email: u?.user?.email ?? null };
+          return { ...m, email: u?.user?.email ?? null, stats: statsMap.get(m.user_id as string) ?? emptyStats() };
         }));
         return json({ merchants });
+      }
+
+      case 'getMerchantDetail': {
+        const userId = payload?.userId;
+        if (typeof userId !== 'string' || !userId) return json({ error: 'Invalid input.' }, 400);
+        const parsedSince = parseSince(payload?.since);
+        if (!parsedSince.ok) return json({ error: 'Invalid input.' }, 400);
+        const { since } = parsedSince;
+        const { data: merchant, error: merchantErr } = await supabaseAdmin.from('merchants').select('*').eq('user_id', userId).maybeSingle();
+        if (merchantErr) throw merchantErr;
+        if (!merchant) return json({ error: 'Not found.' }, 404);
+        let ordersListQuery = supabaseAdmin.from('marketplace_orders').select(DETAIL_ORDER_COLUMNS).eq('merchant_id', userId);
+        if (since) ordersListQuery = ordersListQuery.gte('created_at', since);
+        const [authRes, itemsListRes, statsItems, statsOrders, ordersListRes] = await Promise.all([
+          supabaseAdmin.auth.admin.getUserById(userId),
+          supabaseAdmin.from('marketplace_items').select('*').eq('merchant_id', userId).neq('status', 'archived')
+            .order('created_at', { ascending: false }),
+          fetchAllPaged(() => supabaseAdmin.from('marketplace_items').select('merchant_id, status, is_available, created_at, updated_at').eq('merchant_id', userId)),
+          fetchAllPaged(() => supabaseAdmin.from('marketplace_orders').select('merchant_id, status, total_usd, created_at').eq('merchant_id', userId)),
+          ordersListQuery.order('created_at', { ascending: false }).limit(200),
+        ]);
+        for (const r of [itemsListRes, ordersListRes]) if (r.error) throw r.error;
+        const stats = aggregateMerchantStats(statsItems, statsOrders, since).get(userId) ?? emptyStats();
+        return json({
+          merchant: { ...merchant, email: authRes.data?.user?.email ?? null, stats },
+          items: itemsListRes.data ?? [],
+          orders: ordersListRes.data ?? [],
+        });
       }
 
       case 'grantMerchant': {
