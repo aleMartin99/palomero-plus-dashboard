@@ -9,7 +9,7 @@ import { getMerchantDetail } from '../../lib/api';
 import { useFeedback } from '../../hooks/useFeedback';
 import { formatUsd, storeShareUrl } from '../../lib/marketplace';
 import { periodSince, type MerchantPeriod } from '../../lib/merchantsOverview';
-import type { ItemRow, ItemStatus, MerchantDetail, OrderRow } from '../../types';
+import type { ItemRow, ItemStatus, MerchantDetail, MerchantDetailOrder } from '../../types';
 
 const ITEM_STATUS_COLOR: Record<ItemStatus, string> = { draft: 'default', published: 'green', archived: 'red' };
 
@@ -55,6 +55,7 @@ export default function MerchantDetailDrawer({ merchantId, period, refreshKey, o
       {loading && !detail ? <Spin style={{ display: 'block', margin: '48px auto' }} />
         : !m || !stats ? (failed ? <Empty /> : null)
         : (
+          <Spin spinning={loading}>
           <Space direction="vertical" size={24} style={{ width: '100%' }}>
             <Space size={16} align="start">
               <Avatar size={48} src={m.logo_url ?? undefined}>{m.store_name.charAt(0).toUpperCase()}</Avatar>
@@ -91,26 +92,27 @@ export default function MerchantDetailDrawer({ merchantId, period, refreshKey, o
             <Table<ItemRow> size="small" rowKey="id" pagination={false} dataSource={detail.items}
               locale={{ emptyText: t('market.merchants.detail.noItems') }}
               columns={[
-                { key: 'photo', width: 56, render: (_, it) => it.photos[0]
+                { title: t('market.items.photos'), key: 'photo', width: 56, render: (_, it) => it.photos[0]
                   ? <Image src={it.photos[0]} width={40} height={40} style={{ objectFit: 'cover', borderRadius: 4 }} />
                   : <Avatar shape="square" size={40}>?</Avatar> },
                 { title: t('market.items.title'), dataIndex: 'title' },
                 { title: t('market.items.price'), key: 'price', render: (_, it) => formatUsd(it.price_usd) },
                 { title: t('market.items.status'), key: 'status', render: (_, it) =>
                   <Tag color={ITEM_STATUS_COLOR[it.status]}>{t(`market.itemStatus.${it.status}`)}</Tag> },
-                { key: 'available', render: (_, it) =>
-                  <Tag color={it.is_available ? 'green' : 'default'}>{it.is_available ? t('market.merchants.detail.available') : '—'}</Tag> },
+                { title: t('market.merchants.detail.available'), key: 'available', render: (_, it) =>
+                  <Tag color={it.is_available ? 'green' : 'default'}>{it.is_available ? t('market.merchants.detail.yes') : t('market.merchants.detail.no')}</Tag> },
               ]} />
 
-            <Table<OrderRow> size="small" rowKey="id" pagination={{ pageSize: 20, hideOnSinglePage: true }} dataSource={detail.orders}
+            <Table<MerchantDetailOrder> size="small" rowKey="id" pagination={{ pageSize: 20, hideOnSinglePage: true }} dataSource={detail.orders}
               locale={{ emptyText: t('market.merchants.detail.noOrders') }}
               columns={[
-                { key: 'status', render: (_, o) => <OrderStatusTag status={o.status} /> },
+                { title: t('market.items.status'), key: 'status', render: (_, o) => <OrderStatusTag status={o.status} /> },
                 { title: t('market.orders.date'), key: 'date', render: (_, o) => dayjs(o.created_at).format('DD/MM/YYYY') },
                 { title: t('market.merchants.detail.buyer'), dataIndex: 'buyer_name' },
                 { title: t('market.orders.total'), key: 'total', align: 'right', render: (_, o) => formatUsd(o.total_usd) },
               ]} />
           </Space>
+          </Spin>
         )}
     </Drawer>
   );

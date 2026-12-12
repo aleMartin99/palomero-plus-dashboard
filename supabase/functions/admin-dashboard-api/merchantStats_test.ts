@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { aggregateMerchantStats, emptyStats, parseSince } from "./merchantStats.ts";
+import { aggregateMerchantStats, DETAIL_ORDER_COLUMNS, emptyStats, parseSince } from "./merchantStats.ts";
 
 const since = "2026-12-01T00:00:00.000Z";
 const item = (m: string, status: string, is_available: boolean, at: string) =>
@@ -50,4 +50,10 @@ Deno.test("lastActivityAt is not period-dependent: an order before since still c
   const s = aggregateMerchantStats([], [order("a", "completed", 5, "2026-11-15T00:00:00Z")], since).get("a")!;
   assertEquals(s.ordersInPeriod, 0);
   assertEquals(s.lastActivityAt, "2026-11-15T00:00:00.000Z");
+});
+
+Deno.test("DETAIL_ORDER_COLUMNS exposes no buyer contact data", () => {
+  for (const banned of ["buyer_contact", "buyer_city", "note", "*"]) {
+    assertEquals(DETAIL_ORDER_COLUMNS.includes(banned), false, banned);
+  }
 });

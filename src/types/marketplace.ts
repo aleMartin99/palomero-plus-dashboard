@@ -98,8 +98,10 @@ export interface MerchantStats {
 
 export type MerchantWithStats = MerchantRow & { email: string | null; stats: MerchantStats };
 
+export type MerchantDetailOrder = Pick<OrderRow, 'id' | 'status' | 'created_at' | 'buyer_name' | 'total_usd'>;
+
 export interface MerchantDetail {
   merchant: MerchantWithStats;
   items: ItemRow[];
-  orders: OrderRow[];
+  orders: MerchantDetailOrder[];
 }

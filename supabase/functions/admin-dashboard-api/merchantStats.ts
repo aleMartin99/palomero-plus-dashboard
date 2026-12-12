@@ -12,6 +12,9 @@ export interface MerchantStats {
 export interface StatsItem { merchant_id: string; status: string; is_available: boolean; created_at: string; updated_at: string }
 export interface StatsOrder { merchant_id: string; status: string; total_usd: number | string; created_at: string }
 
+/** Columns the merchant detail drawer needs; never buyer contact, city or notes (owner-only data). */
+export const DETAIL_ORDER_COLUMNS = 'id, status, created_at, buyer_name, total_usd';
+
 export function parseSince(value: unknown): { ok: true; since: string | null } | { ok: false } {
   if (value === undefined || value === null) return { ok: true, since: null };
   if (typeof value !== "string") return { ok: false };

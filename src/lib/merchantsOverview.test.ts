@@ -26,6 +26,7 @@ describe('merchantsOverview', () => {
   it('daysSince / isStale', () => {
     assert.equal(daysSince(new Date(2026, 11, 12, 1).toISOString(), now), 0);
     assert.equal(daysSince(new Date(2026, 11, 9, 23).toISOString(), now), 3);
+    assert.equal(daysSince(new Date(2026, 11, 13, 1).toISOString(), now), 0); // clock skew
     assert.equal(daysSince(null, now), null);
     assert.equal(isStale(new Date(2026, 10, 12).toISOString(), now), false); // 30 days
     assert.equal(isStale(new Date(2026, 10, 11).toISOString(), now), true); // 31 days

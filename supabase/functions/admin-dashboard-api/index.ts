@@ -10,7 +10,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
 import { inviteMerchant } from './invite.ts';
-import { aggregateMerchantStats, emptyStats, parseSince } from './merchantStats.ts';
+import { aggregateMerchantStats, DETAIL_ORDER_COLUMNS, emptyStats, parseSince } from './merchantStats.ts';
 import { canRunAction, parseAdminRoles, parseCategoryInput, resolveRole } from './rules.ts';
 
 const corsHeaders = {
@@ -296,7 +296,7 @@ Deno.serve(async (req: Request) => {
         const { data: merchant, error: merchantErr } = await supabaseAdmin.from('merchants').select('*').eq('user_id', userId).maybeSingle();
         if (merchantErr) throw merchantErr;
         if (!merchant) return json({ error: 'Not found.' }, 404);
-        let ordersListQuery = supabaseAdmin.from('marketplace_orders').select('*').eq('merchant_id', userId);
+        let ordersListQuery = supabaseAdmin.from('marketplace_orders').select(DETAIL_ORDER_COLUMNS).eq('merchant_id', userId);
         if (since) ordersListQuery = ordersListQuery.gte('created_at', since);
         const [authRes, itemsListRes, statsItems, statsOrders, ordersListRes] = await Promise.all([
           supabaseAdmin.auth.admin.getUserById(userId),

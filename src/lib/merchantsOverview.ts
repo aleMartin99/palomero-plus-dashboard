@@ -24,7 +24,7 @@ export function daysSince(iso: string | null, now: Date): number | null {
   const d = new Date(iso);
   const a = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
   const b = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.round((b - a) / 86_400_000);
+  return Math.max(0, Math.round((b - a) / 86_400_000));
 }
 
 /** No activity at all, or none in the last 30 days. */
