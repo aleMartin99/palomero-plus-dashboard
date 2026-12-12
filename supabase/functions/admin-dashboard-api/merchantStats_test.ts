@@ -45,3 +45,9 @@ Deno.test("since null counts every order; merchants are kept apart; empty stats 
   assertEquals(m.get("b")!.openOrdersInPeriod, 1);
   assertEquals(emptyStats(), { itemsTotal: 0, itemsAvailable: 0, ordersInPeriod: 0, openOrdersInPeriod: 0, completedValueInPeriod: 0, lastActivityAt: null });
 });
+
+Deno.test("lastActivityAt is not period-dependent: an order before since still counts", () => {
+  const s = aggregateMerchantStats([], [order("a", "completed", 5, "2026-11-15T00:00:00Z")], since).get("a")!;
+  assertEquals(s.ordersInPeriod, 0);
+  assertEquals(s.lastActivityAt, "2026-11-15T00:00:00.000Z");
+});

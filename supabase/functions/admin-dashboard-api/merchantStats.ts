@@ -54,6 +54,7 @@ export function aggregateMerchantStats(
   }
   for (const o of orders) {
     const s = get(o.merchant_id);
+    touch(o.merchant_id, o.created_at); // activity is not period-dependent
     const at = Date.parse(o.created_at);
     if (sinceMs !== null && !(at >= sinceMs)) continue;
     s.ordersInPeriod++;
@@ -61,7 +62,6 @@ export function aggregateMerchantStats(
     if (o.status === "completed") {
       cents.set(o.merchant_id, (cents.get(o.merchant_id) ?? 0) + Math.round(Number(o.total_usd) * 100));
     }
-    touch(o.merchant_id, o.created_at);
   }
   for (const [id, s] of out) {
     s.completedValueInPeriod = (cents.get(id) ?? 0) / 100;
